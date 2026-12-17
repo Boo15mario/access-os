@@ -1,0 +1,117 @@
+<image>
+	<profiles>
+		<profile name="Workstation-Live" description="Workstation Edition Live DVD">
+			<requires profile="GNOME-Desktop"/>
+			<requires profile="LiveInstall"/>
+		</profile>
+		<profile name="Workstation-Disk" description="Workstation Edition Install Disk">
+			<requires profile="GNOME-Desktop"/>
+			<requires profile="BootDiskCore"/>
+		</profile>
+	</profiles>
+	<packages type="bootstrap" patternType="plusRecommended" profiles="Workstation-Live,Workstation-Disk">
+		<!-- Access OS legal compliance (2026-11-30): Fedora's trademark
+		     guidelines require remixes that add non-Fedora software to
+		     remove fedora-release/fedora-logos/fedora-release-notes and
+		     use equivalents instead. generic-release is the sanctioned
+		     replacement for fedora-release-workstation. -->
+		<package name="generic-release"/>
+	</packages>
+	<packages type="image" profiles="Workstation-Live,Workstation-Disk">
+		<!-- Boo15mario's additions (2026-11-23) -->
+		<package name="claude-code"/>
+		<package name="google-chrome-stable"/>
+		<package name="tailscale"/>
+		<package name="virt-manager"/>
+		<package name="libvirt"/>
+		<!-- "all qemu packages": qemu is Fedora's metapackage for every
+		     system and user emulator; the rest completes the set -->
+		<package name="qemu"/>
+		<package name="qemu-kvm"/>
+		<package name="qemu-img"/>
+		<package name="qemu-tools"/>
+		<package name="qemu-guest-agent"/>
+		<!-- Access OS layer (2026-11-29): Breeze Dark theme + icons, Orca -->
+		<package name="breeze-gtk"/>
+		<package name="breeze-icon-theme"/>
+		<package name="plasma-breeze"/>
+		<package name="orca"/>
+		<!-- Access OS legal compliance (2026-11-30): generic branding
+		     equivalent of fedora-logos (see the delete list below) -->
+		<package name="generic-logos"/>
+		<!-- Access OS (2026-11-30): Waydroid — Android in a container,
+		     from the official Fedora repositories (waydroid 1.6.3).
+		     Its deps (lxc, dnsmasq, nftables, python3-gbinder) resolve
+		     automatically; the container service is enabled in
+		     config.sh. First run still needs: sudo waydroid init -->
+		<package name="waydroid"/>
+		<!-- Access OS branding + boot theme (2026-11-30), from Boo15mario's
+		     own COPR (boo15mario/access-os): the branding package
+		     (github.com/Boo15mario/access-os-branding) and his
+		     Plymouth theme (github.com/Boo15mario/access-os-plymouth-theme,
+		     theme name access-os-boot, set as default in config.sh) -->
+		<package name="access-os-branding"/>
+		<package name="access-os-plymouth-theme"/>
+		<!-- Access OS Arcade (Build 8, 2026-12-12): arcade packages —
+		     mame and retroarch from Fedora/RPM Fusion, and
+		     emulationstation-de + access-os-arcade-config from Boo15mario's
+		     own COPR (boo15mario/access-os). access-os-arcade-config
+		     ships only inert templates under
+		     /usr/share/access-os/arcade/; nothing is activated in the
+		     live image — the installer's profile selector applies
+		     them on installed systems that choose the Arcade profile. -->
+		<package name="mame"/>
+		<package name="retroarch"/>
+		<package name="emulationstation-de"/>
+		<package name="access-os-arcade-config"/>
+		<!-- Access OS Piper TTS (Build 9, 2026-12-12): Piper is the
+		     default speech-dispatcher voice for Orca.
+		     python3-piper-tts is Fedora 45's own package (1.4.2,
+		     /usr/bin/piper, on Fedora's onnxruntime); the voice
+		     package piper-voice-en-us (en_US-ryan-high) comes from
+		     Boo15mario's COPR (boo15mario/access-os). config.sh wires
+		     speech-dispatcher's generic module to it and sets it
+		     as DefaultModule; espeak-ng stays as the fallback. -->
+		<package name="python3-piper-tts"/>
+		<package name="piper-voice-en-us"/>
+		<!-- Access OS muse-cli (2026-12-14): muse-cli 0.3.33 from
+		     Boo15mario's COPR (boo15mario/access-os) — the community
+		     terminal client for his Muse agent (plain line-by-line
+		     chat by default, screen-reader friendly). Bundled-wheel
+		     package: the app and its Python deps live privately in
+		     /usr/lib/muse-cli, /usr/bin/muse-cli is the launcher.
+		     Each user does their own one-time login
+		     (muse-cli auth export) after install. -->
+		<package name="muse-cli"/>
+		<!-- Access OS BlindPilot (2026-12-16): BlindPilot 0.71.0
+		     from Boo15mario's COPR (boo15mario/access-os) — the
+		     screen-reader-first desktop front end for AI coding
+		     agents (Claude Code, Codex, Muse Code and others),
+		     tested with Orca on 2026-12-16. Bundled package:
+		     upstream's official Linux build (PyInstaller bundle
+		     with its own Python/wxPython/GTK) lives privately in
+		     /usr/lib/blindpilot, /usr/bin/blindpilot is the
+		     launcher. The agent CLIs it drives are separate. -->
+		<package name="blindpilot"/>
+		<!-- Access OS legal compliance (2026-11-30): a comps group in
+		     the Workstation set still requests the Fedora branding
+		     packages; ignore (exclude) them so the solver never pulls
+		     them in alongside generic-release (they conflict). -->
+		<ignore name="fedora-release-workstation"/>
+		<ignore name="fedora-release"/>
+		<ignore name="fedora-release-common"/>
+		<ignore name="fedora-logos"/>
+	</packages>
+	<packages type="delete" profiles="Workstation-Live,Workstation-Disk">
+		<!-- Boo15mario 2026-11-23: no PipeWire RAOP/AirPlay discovery -->
+		<package name="pipewire-config-raop"/>
+		<!-- Access OS legal compliance (2026-11-30): Fedora trademark
+		     guidelines — a remix carrying non-Fedora software must not
+		     ship the Fedora branding packages. generic-release and
+		     generic-logos (above) are the replacements. -->
+		<package name="fedora-release-workstation"/>
+		<package name="fedora-release"/>
+		<package name="fedora-release-common"/>
+		<package name="fedora-logos"/>
+	</packages>
+</image>

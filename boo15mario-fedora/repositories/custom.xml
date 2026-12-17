@@ -1,0 +1,39 @@
+<image>
+	<!-- Boo15mario's custom repositories (added 2026-11-23). imageinclude=true keeps
+	     each repo on the installed system, not just in the build. -->
+	<repository type="rpm-md" alias="rpmfusion-free" imageinclude="true">
+		<source path="https://download1.rpmfusion.org/free/fedora/releases/$releasever/Everything/$basearch/os/">
+			<signing key="file:///usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-free-fedora-45"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="rpmfusion-nonfree" imageinclude="true">
+		<source path="https://download1.rpmfusion.org/nonfree/fedora/releases/$releasever/Everything/$basearch/os/">
+			<signing key="file:///usr/share/distribution-gpg-keys/rpmfusion/RPM-GPG-KEY-rpmfusion-nonfree-fedora-45"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="copr-szydell-system76" imageinclude="true">
+		<source path="https://download.copr.fedorainfracloud.org/results/szydell/system76/fedora-$releasever-$basearch/">
+			<signing key="https://download.copr.fedorainfracloud.org/results/szydell/system76/pubkey.gpg"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="copr-boo15mario-access-os" imageinclude="true">
+		<source path="https://download.copr.fedorainfracloud.org/results/boo15mario/access-os/fedora-$releasever-$basearch/">
+			<signing key="https://download.copr.fedorainfracloud.org/results/boo15mario/access-os/pubkey.gpg"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="claude-code" imageinclude="true">
+		<source path="https://downloads.claude.ai/claude-code/rpm/stable">
+			<signing key="https://downloads.claude.ai/keys/claude-code.asc"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="tailscale-stable" imageinclude="true">
+		<source path="https://pkgs.tailscale.com/stable/fedora/$basearch">
+			<signing key="https://pkgs.tailscale.com/stable/fedora/repo.gpg"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="google-chrome" imageinclude="true">
+		<source path="https://dl.google.com/linux/chrome/rpm/stable/$basearch">
+			<signing key="https://dl.google.com/linux/linux_signing_key.pub"/>
+		</source>
+	</repository>
+</image>
