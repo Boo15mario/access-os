@@ -499,8 +499,13 @@ vt = 1
 
 [default_session]
 # waygreet runs inside cage, wrapped in dbus-run-session for proper
-# D-Bus portal/AT-SPI initialization (required for Orca screen reader)
-command = "dbus-run-session cage -s -- waygreet"
+# D-Bus portal/AT-SPI initialization (required for Orca screen reader).
+# The command is the access-os-greeter-session wrapper (from
+# access-os-config-wm): it starts the boot-sound helper in the
+# background -- the helper waits for this session's PipeWire socket
+# and plays the system boot sound -- and then execs waygreet, so the
+# greeter itself is unchanged and never delayed by the sound.
+command = "dbus-run-session cage -s -- /usr/libexec/access-os-greeter-session"
 user = "greetd"
 
 [initial_session]
@@ -556,6 +561,12 @@ cat > /etc/skel/.config/miracle-wm/config.yaml <<'EOF_MIRACLE'
 #     component packages (see the WM-EDITION.md packaging table in
 #     Boo15mario/access-os).
 #   * Orca autostarts with the session.
+#   * Session sounds (2026-12-18): a login sound at session start
+#     (a startup_apps one-shot running access-os-sound-play) and a
+#     Super+Shift+E log-off action (access-os-logoff) that plays
+#     the shutdown sound before ending the session. The matching
+#     boot sound (at the greeter) and shutdown sound (a systemd
+#     service) live in access-os-config-wm, not in this file.
 #   * Volume/brightness keys change the level with wpctl /
 #     brightnessctl and announce the new level through wayosd
 #     (visual overlay + speech-dispatcher announcement). The command
@@ -603,6 +614,16 @@ custom_actions:
       - primary
       - shift
     key: KEY_L
+  # Log off (access-os-logoff). Super+Shift+E was the stock DMS
+  # powermenu bind, freed when DMS went away. The action plays the
+  # shutdown sound (the same sound as system shutdown), then ends
+  # the session.
+  - command: /usr/libexec/access-os-logoff
+    action: down
+    modifiers:
+      - primary
+      - shift
+    key: KEY_E
   # Volume up / down / mute, announced by wayosd.
   - command: sh -c 'wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+; wayosd volume $(wpctl get-volume @DEFAULT_AUDIO_SINK@ | awk "{printf \"%d\", \$2*100}")'
     action: down
@@ -643,6 +664,14 @@ startup_apps:
   # Sound events for window/workspace changes (MiracleWM IPC).
   - command: waysounds
     restart_on_death: true
+  # Login sound, played once when the session starts: Alek's
+  # login.wav from access-os-config, installed as
+  # /usr/share/sounds/access-os/login.wav by access-os-config-wm.
+  # The helper waits briefly for the session's PipeWire socket.
+  # restart_on_death stays false -- it is a one-shot sound, not a
+  # daemon, and must not replay.
+  - command: /usr/libexec/access-os-sound-play --wait-for-audio 15 login
+    restart_on_death: false
   # Screen reader. Orca also has its own xdg autostart entry gated on
   # the GNOME screen-reader setting; listing it here makes the WM
   # session start it unconditionally.
@@ -655,6 +684,236 @@ border:
   focus_color: 0xff00ffff
 EOF_MIRACLE
 chmod 644 /etc/skel/.config/miracle-wm/config.yaml
+
+# Session sounds (2026-12-18): the boot / login / shutdown / log-off
+# sound hooks from access-os-config-wm. The three helper scripts and
+# the shutdown-sound unit are text, so they are seeded here like the
+# other WM files above; the sound files themselves are binary and
+# are delivered by the access-os-config-wm package under
+# /usr/share/sounds/access-os/ (the player helper falls back to the
+# freedesktop sound theme's service-login / service-logout files
+# when a sound file is not installed yet). The unit is enabled with
+# a direct wants symlink, the same belt-and-braces pattern as
+# greetd above.
+mkdir -p /usr/libexec
+cat > /usr/libexec/access-os-sound-play <<'EOF_SOUNDPLAY'
+#!/bin/sh
+# access-os-sound-play -- play an Access OS WM edition session sound.
+#
+#   access-os-sound-play [--wait-for-audio SECONDS] EVENT
+#
+# EVENT is one of: system-boot, login, system-shutdown.
+#
+# The sounds live in /usr/share/sounds/access-os/ (see the README
+# there for provenance and how to replace them). If a file is missing
+# there, the matching freedesktop sound-theme file is used instead,
+# so a partially installed system still makes a sound. Playback
+# tries, in order, pw-play, paplay, sox `play` and aplay, moving to
+# the next player when one fails, so the same helper works in a
+# PipeWire user session (greeter, login) and in the system context
+# of the shutdown service. In system context there is no session
+# XDG_RUNTIME_DIR; if a user session's audio socket exists the
+# helper points at it, because during shutdown the session's audio
+# server may still be alive.
+#
+# --wait-for-audio is for session contexts (greeter, session start):
+# the audio server's socket may not exist yet when the first sound
+# is due, so the helper polls for it for up to SECONDS first. The
+# wait is skipped when there is no XDG_RUNTIME_DIR (system context).
+#
+# Every play is logged in the waysounds style: a line
+#   access-os-sounds: PLAY <event> file=<file> player=<player> rc=<rc>
+# goes to stderr and to the journal (logger, tag access-os-sounds),
+# and is appended to the file named by $ACCESS_OS_SOUNDS_LOG when
+# that is set (the shutdown service sets it to
+# /var/log/access-os-sounds.log, so a shutdown play leaves a record
+# that survives the reboot).
+#
+# This script ALWAYS exits 0: a missing file, a missing player or a
+# failed play must never break boot, login, log off or shutdown.
+
+WAIT=0
+if [ "${1:-}" = "--wait-for-audio" ]; then
+    WAIT=${2:-0}
+    shift 2
+fi
+EVENT=${1:-}
+
+SOUND_DIR=/usr/share/sounds/access-os
+FD_DIR=/usr/share/sounds/freedesktop/stereo
+case "$EVENT" in
+    system-boot)
+        FILE=$SOUND_DIR/system-boot.oga
+        FALLBACK=$FD_DIR/service-login.oga ;;
+    login)
+        FILE=$SOUND_DIR/login.wav
+        FALLBACK=$FD_DIR/service-login.oga ;;
+    system-shutdown)
+        FILE=$SOUND_DIR/system-shutdown.oga
+        FALLBACK=$FD_DIR/service-logout.oga ;;
+    *)
+        echo "access-os-sounds: unknown event '${EVENT}'" >&2
+        exit 0 ;;
+esac
+[ -f "$FILE" ] || FILE=$FALLBACK
+
+log() {
+    echo "access-os-sounds: $*" >&2
+    logger -t access-os-sounds -- "$*" 2>/dev/null || :
+    if [ -n "${ACCESS_OS_SOUNDS_LOG:-}" ]; then
+        printf '%s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" \
+            >> "$ACCESS_OS_SOUNDS_LOG" 2>/dev/null || :
+    fi
+}
+
+if [ ! -f "$FILE" ]; then
+    log "PLAY $EVENT file=$FILE MISSING (no sound played)"
+    exit 0
+fi
+
+# System context (the shutdown service): no session XDG_RUNTIME_DIR
+# is set, so pw-play/paplay would not find an audio server. If a
+# user session's PipeWire/Pulse socket exists, point at it -- during
+# shutdown that server may still be alive, which gives the sound
+# its best chance to actually be heard.
+if [ -z "${XDG_RUNTIME_DIR:-}" ]; then
+    for RD in /run/user/[0-9]*; do
+        if [ -S "$RD/pipewire-0" ] || [ -S "$RD/pulse/native" ]; then
+            XDG_RUNTIME_DIR=$RD
+            export XDG_RUNTIME_DIR
+            break
+        fi
+    done
+fi
+
+# In a user session the audio server (PipeWire / pipewire-pulse) may
+# still be starting when the first sounds are due; wait briefly for
+# its socket to appear.
+case "$WAIT" in ''|*[!0-9]*) WAIT=0 ;; esac
+if [ "$WAIT" -gt 0 ] && [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+    waited=0
+    while [ ! -S "$XDG_RUNTIME_DIR/pipewire-0" ] \
+       && [ ! -S "$XDG_RUNTIME_DIR/pulse/native" ]; do
+        [ "$waited" -ge "$WAIT" ] && break
+        sleep 1
+        waited=$((waited + 1))
+    done
+fi
+
+PLAYED=0
+for PLAYER in pw-play paplay play aplay; do
+    command -v "$PLAYER" >/dev/null 2>&1 || continue
+    # Log the attempt BEFORE playing: if the caller (e.g. systemd
+    # stopping the shutdown-sound unit) kills this script mid-play,
+    # the invocation is still on record.
+    log "ATTEMPT $EVENT file=$FILE player=$PLAYER"
+    if command -v timeout >/dev/null 2>&1; then
+        timeout 25 "$PLAYER" "$FILE" >/dev/null 2>&1
+    else
+        "$PLAYER" "$FILE" >/dev/null 2>&1
+    fi
+    RC=$?
+    log "PLAY $EVENT file=$FILE player=$PLAYER rc=$RC"
+    [ "$RC" -eq 0 ] && { PLAYED=1; break; }
+done
+[ "$PLAYED" -eq 1 ] || log "PLAY $EVENT file=$FILE player=none (no player succeeded)"
+exit 0
+EOF_SOUNDPLAY
+cat > /usr/libexec/access-os-greeter-session <<'EOF_GREETER'
+#!/bin/sh
+# access-os-greeter-session -- greetd's greeter command for the
+# Access OS WM edition.
+#
+# /etc/greetd/config.toml runs this inside cage under
+# dbus-run-session, in place of waygreet directly. It starts the
+# boot-sound helper in the background -- the helper waits for this
+# greeter session's PipeWire socket (waygreet enables PipeWire audio
+# and Orca in this same session) and then plays the system boot
+# sound -- and immediately replaces itself with waygreet, so the
+# greeter is never delayed or broken by the sound: if the sound
+# cannot be played, nothing about the login screen changes.
+( /usr/libexec/access-os-sound-play --wait-for-audio 20 system-boot \
+    >/dev/null 2>&1 & )
+exec waygreet "$@"
+EOF_GREETER
+cat > /usr/libexec/access-os-logoff <<'EOF_LOGOFF'
+#!/bin/sh
+# access-os-logoff -- the WM session's log-off action, bound to
+# Super+Shift+E in the seeded MiracleWM configuration.
+#
+# Plays the shutdown sound (the same system-shutdown sound the
+# shutdown service plays when the machine powers off, as set up at
+# Alek's request, 2026-12-18), giving it a few seconds to be heard,
+# and then ends the session. If the sound cannot be played, the log
+# off still happens. Note the inherent limit: this plays because the
+# session is ended through this action while its audio is still up.
+# A session ended from outside (loginctl kill, compositor crash)
+# cannot play a log-off sound -- its audio dies with it.
+if command -v timeout >/dev/null 2>&1; then
+    timeout 6 /usr/libexec/access-os-sound-play system-shutdown \
+        >/dev/null 2>&1 || :
+else
+    /usr/libexec/access-os-sound-play system-shutdown \
+        >/dev/null 2>&1 || :
+fi
+
+# End the session: compositor IPC first, then loginctl, then (last
+# resort) the compositor process itself.
+if command -v miraclemsg >/dev/null 2>&1; then
+    miraclemsg exit >/dev/null 2>&1 || :
+    sleep 1
+fi
+if pgrep -x miracle-wm >/dev/null 2>&1; then
+    if [ -n "${XDG_SESSION_ID:-}" ] \
+       && command -v loginctl >/dev/null 2>&1; then
+        loginctl terminate-session "$XDG_SESSION_ID" \
+            >/dev/null 2>&1 || :
+        sleep 1
+    fi
+fi
+pgrep -x miracle-wm >/dev/null 2>&1 && pkill -x miracle-wm || :
+exit 0
+EOF_LOGOFF
+chmod 755 /usr/libexec/access-os-sound-play \
+	/usr/libexec/access-os-greeter-session \
+	/usr/libexec/access-os-logoff
+cat > /usr/lib/systemd/system/access-os-shutdown-sound.service <<'EOF_SHUTDOWN_UNIT'
+# Access OS shutdown sound.
+#
+# Started (and left running, doing nothing) at boot; when systemd
+# stops it during the shutdown transaction, ExecStop plays the
+# system shutdown sound. DefaultDependencies=no plus Before= the
+# final targets makes the stop -- and therefore the sound -- happen
+# at the start of the shutdown sequence, and TimeoutStopSec bounds
+# the wait so a stuck player can never hold up poweroff (the sound
+# itself is about 1.5 seconds). The player helper never fails the
+# stop.
+#
+# The play runs as root, where there is no PipeWire session, so in
+# practice it is heard through an ALSA player (sox `play` or aplay);
+# every attempt is logged either way (journal, tag access-os-sounds,
+# and /var/log/access-os-sounds.log).
+[Unit]
+Description=Play the Access OS shutdown sound
+DefaultDependencies=no
+After=sound.target
+Before=shutdown.target reboot.target poweroff.target halt.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/true
+ExecStop=/usr/libexec/access-os-sound-play system-shutdown
+TimeoutStopSec=8
+Environment=ACCESS_OS_SOUNDS_LOG=/var/log/access-os-sounds.log
+
+[Install]
+WantedBy=multi-user.target
+EOF_SHUTDOWN_UNIT
+chmod 644 /usr/lib/systemd/system/access-os-shutdown-sound.service
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf /usr/lib/systemd/system/access-os-shutdown-sound.service \
+	/etc/systemd/system/multi-user.target.wants/access-os-shutdown-sound.service
 
 #======================================
 # Finalization steps

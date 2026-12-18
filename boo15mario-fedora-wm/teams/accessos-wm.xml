@@ -48,6 +48,11 @@
 		<package name="gtk4-layer-shell"/>
 		<package name="wireplumber"/>
 		<package name="brightnessctl"/>
+		<!-- Freedesktop sound theme (2026-12-18): fallback
+		     sound files for the access-os-config-wm session
+		     sounds (boot / login / shutdown / logoff) if a
+		     bundled sound is ever missing. -->
+		<package name="sound-theme-freedesktop"/>
 		<!-- Boo15mario's standard additions, same as the main
 		     image (2026-11-23) -->
 		<package name="claude-code"/>
