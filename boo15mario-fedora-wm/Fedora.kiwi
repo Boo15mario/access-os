@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<image schemaversion="7.4" name="AccessOS-WM">
+	<description type="system">
+		<author>Boo15mario</author>
+		<contact>boo15mario.com</contact>
+		<specification>Access OS WM Edition, a Fedora Remix</specification>
+	</description>
+	<preferences>
+		<version>45</version>
+		<packagemanager>dnf5</packagemanager>
+		<locale>en_US</locale>
+		<keytable>us</keytable>
+		<timezone>UTC</timezone>
+		<release-version>45</release-version>
+	</preferences>
+	<!-- Access OS WM Edition (2026-12-17): a separate, slimmer
+	     description beside boo15mario-fedora/. Same Fedora 45 base
+	     and the same repositories (Fedora + Boo15mario's custom.xml:
+	     RPM Fusion, his COPR, Claude Code, Tailscale, Chrome), but
+	     the desktop is MiracleWM instead of GNOME. Only the includes
+	     the MiracleWM profiles need are carried over from the main
+	     description; everything else (other desktops, cloud/server
+	     teams, ELN) is deliberately not part of this edition.
+	     See WM-EDITION.md at the repository root. -->
+	<include from="this://./repositories/core.xml"/>
+	<include from="this://./repositories/custom.xml"/>
+	<include from="this://./components/common.xml"/>
+	<include from="this://./components/boot.xml"/>
+	<include from="this://./components/desktops/common.xml"/>
+	<include from="this://./components/desktops/miraclewm.xml"/>
+	<include from="this://./components/liveinstall.xml"/>
+	<include from="this://./components/users.xml"/>
+	<include from="this://./teams/base.xml"/>
+	<include from="this://./teams/miraclewm.xml"/>
+	<include from="this://./teams/accessos-wm.xml"/>
+	<packages type="bootstrap">
+		<package name="filesystem"/>
+	</packages>
+</image>

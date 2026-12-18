@@ -1,0 +1,131 @@
+<image>
+	<!-- Access OS WM Edition additions (2026-12-17), modelled on
+	     teams/workstation.xml in boo15mario-fedora/: the same
+	     Boo15mario additions and the same Fedora trademark
+	     compliance pattern, with the GNOME desktop swapped for
+	     MiracleWM + greetd/waygreet. Profiles are upstream's
+	     MiracleWM-Live / MiracleWM-Disk (teams/miraclewm.xml). -->
+	<packages type="bootstrap" patternType="plusRecommended" profiles="MiracleWM-Live,MiracleWM-Disk">
+		<!-- Access OS legal compliance (2026-11-30, same as the main
+		     image): remixes that add non-Fedora software replace
+		     fedora-release/fedora-logos with generic equivalents.
+		     Upstream's teams/miraclewm.xml asks for
+		     fedora-release-miraclewm in this same bootstrap set;
+		     the ignore/delete entries below keep it out. -->
+		<package name="generic-release"/>
+	</packages>
+	<packages type="image" profiles="MiracleWM-Live,MiracleWM-Disk">
+		<!-- The compositor itself. Fedora 45 ships miracle-wm
+		     (0.11.0-1.fc45, verified 2026-12-17); the
+		     miraclewm-desktop-environment group in
+		     components/desktops/miraclewm.xml also pulls it, this
+		     entry makes the dependency explicit. -->
+		<package name="miracle-wm"/>
+		<!-- Login: greetd is Fedora 45's own package (0.10.3,
+		     verified 2026-12-17). The greeter is waygreet â
+		     NOT YET PACKAGED, see the placeholder block below;
+		     config.sh already writes the greetd/waygreet
+		     configuration, so the session wiring is ready the
+		     moment the waygreet package lands. -->
+		<package name="greetd"/>
+		<!-- Accessibility stack, same wiring as the main image:
+		     Orca + speech-dispatcher with Piper as the default
+		     voice (config.sh writes the same piper.conf module
+		     configuration as boo15mario-fedora/config.sh) and
+		     espeak-ng kept as the fallback. python3-piper-tts is
+		     Fedora 45's own package; the voice comes from
+		     Boo15mario's COPR (boo15mario/access-os). -->
+		<package name="orca"/>
+		<package name="speech-dispatcher"/>
+		<package name="espeak-ng"/>
+		<package name="python3-piper-tts"/>
+		<package name="piper-voice-en-us"/>
+		<!-- Runtime pieces the seeded MiracleWM session config
+		     (access-os-config, wm/ subtree) drives: gtk4-layer-shell
+		     for the wayshell panel (Fedora 45 package, proven in
+		     the 2026-12-17 VM tests), wireplumber for wpctl
+		     (volume keys), brightnessctl for the brightness keys. -->
+		<package name="gtk4-layer-shell"/>
+		<package name="wireplumber"/>
+		<package name="brightnessctl"/>
+		<!-- Boo15mario's standard additions, same as the main
+		     image (2026-11-23) -->
+		<package name="claude-code"/>
+		<package name="google-chrome-stable"/>
+		<package name="tailscale"/>
+		<package name="virt-manager"/>
+		<package name="libvirt"/>
+		<package name="qemu"/>
+		<package name="qemu-kvm"/>
+		<package name="qemu-img"/>
+		<package name="qemu-tools"/>
+		<package name="qemu-guest-agent"/>
+		<!-- Access OS legal compliance: generic branding equivalent
+		     of fedora-logos (see the delete list below) -->
+		<package name="generic-logos"/>
+		<!-- Access OS (2026-11-30): Waydroid, desktop-agnostic, same
+		     as the main image; the container service is enabled in
+		     config.sh. First run still needs: sudo waydroid init -->
+		<package name="waydroid"/>
+		<!-- Access OS branding + boot theme (2026-11-30), from
+		     Boo15mario's COPR (boo15mario/access-os); the Plymouth
+		     theme (access-os-boot) is set as default in config.sh -->
+		<package name="access-os-branding"/>
+		<package name="access-os-plymouth-theme"/>
+		<!-- Access OS muse-cli (2026-12-14) and BlindPilot
+		     (2026-12-16), from Boo15mario's COPR, same as the
+		     main image -->
+		<package name="muse-cli"/>
+		<package name="blindpilot"/>
+		<!-- ==========================================================
+		     NOT YET PACKAGED — placeholder, do not uncomment.
+		     The Access OS WM components below exist as source
+		     repositories (github.com/Boo15mario/<name>) but have no
+		     RPM in Fedora or in the boo15mario/access-os COPR yet,
+		     so naming them as <package> entries would fail the
+		     build. Each line becomes a real package entry, in this
+		     file, once its package (same name as the repository)
+		     is built in COPR boo15mario/access-os:
+		       waygreet            greeter (greetd runs it; config
+		                           is already seeded by config.sh)
+		       wayshell            GTK launcher + panel (the shell)
+		       waytray             tray/status daemon
+		       waynotify           notification daemon
+		       waysounds           MiracleWM sound events
+		       wayosd              volume/brightness OSD + speech
+		       waylock             session lock screen
+		       wayclip             clipboard (needs the
+		                           ext-data-control port first)
+		       procwatch           system monitor
+		       wayvol              PipeWire mixer
+		       xdg-chooser         default-application chooser
+		       access-os-config-wm the wm/ config overlay from
+		                           Boo15mario/access-os-config
+		                           (config.sh seeds the same files
+		                           by hand until this package lands)
+		     ========================================================== -->
+		<!-- Access OS legal compliance (2026-11-30): comps groups in
+		     the MiracleWM set still request the Fedora branding
+		     packages; ignore (exclude) them so the solver never
+		     pulls them in alongside generic-release. -->
+		<ignore name="fedora-release-miraclewm"/>
+		<ignore name="fedora-release-workstation"/>
+		<ignore name="fedora-release"/>
+		<ignore name="fedora-release-common"/>
+		<ignore name="fedora-logos"/>
+	</packages>
+	<packages type="delete" profiles="MiracleWM-Live,MiracleWM-Disk">
+		<!-- Boo15mario 2026-11-23: no PipeWire RAOP/AirPlay discovery
+		     (same as the main image) -->
+		<package name="pipewire-config-raop"/>
+		<!-- Access OS legal compliance (2026-11-30): a remix
+		     carrying non-Fedora software must not ship the Fedora
+		     branding packages; generic-release and generic-logos
+		     (above) are the replacements. -->
+		<package name="fedora-release-miraclewm"/>
+		<package name="fedora-release-workstation"/>
+		<package name="fedora-release"/>
+		<package name="fedora-release-common"/>
+		<package name="fedora-logos"/>
+	</packages>
+</image>
