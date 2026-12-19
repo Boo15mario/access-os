@@ -16,8 +16,11 @@ echo "Configure image: [$kiwi_iname]-[$kiwi_profiles]..."
 #======================================
 # Set SELinux booleans
 #--------------------------------------
-if [[ "$kiwi_profiles" != *"Container"* ]] && [[ "$kiwi_profiles" != *"FEX"* ]] && [[ "$kiwi_profiles" != *"WSL"* ]]; then
-	## Fixes KDE Plasma, see rhbz#2058657
+if [[ "$kiwi_profiles" == *"KDE"* ]]; then
+	## Fixes KDE Plasma, see rhbz#2058657. Scoped to KDE profiles
+	## only (Hermes review 2026-12-18, Stage 3 #9): no other desktop
+	## needs this SELinux relaxation, so it is no longer applied to
+	## nearly every profile.
 	setsebool -P selinuxuser_execmod 1
 fi
 
@@ -44,7 +47,7 @@ if [[ "$kiwi_profiles" != *"Container"* ]] && [[ "$kiwi_profiles" != *"FEX"* ]] 
 	if [[ "$kiwi_profiles" == *"Disk"* ]]; then
 		## Write `menu_auto_hide=1` into grubenv to match Fedora anaconda installs
 		## Set boot_indeterminate to avoid displaying the grub menu on first boot
-		if [[ "$kiwi_profiles" != *"Server"* ]] || [[ "$kiwi_profiles" != *"Cloud"* ]]; then
+		if [[ "$kiwi_profiles" != *"Server"* ]] && [[ "$kiwi_profiles" != *"Cloud"* ]]; then
 			grub2-editenv /boot/grub2/grubenv set menu_auto_hide=1 boot_indeterminate=1
 		fi
 	fi
@@ -206,6 +209,16 @@ ethernet.mtu = 1460
 EOF
 fi
 
+# DEVELOPMENT-ONLY PROFILES (Hermes review 2026-12-18, Stage 3 #1):
+# the Vagrant profiles below use the standard, publicly known Vagrant
+# credentials (the vagrant user's key and password). That is the
+# Vagrant ecosystem contract for throwaway development boxes ONLY:
+# these profiles must never be deployed or shared as general-purpose
+# images. The insecure key is NOT copied into root's account and the
+# vagrant user does NOT get passwordless sudo; standard Vagrant
+# passwordless-sudo workflows will need the sudo password ("vagrant")
+# instead -- that is the accepted tradeoff for not shipping an
+# unrestricted root-equivalent credential.
 if [[ "$kiwi_profiles" == *"Vagrant"* ]]; then
 sed -e 's/.*UseDNS.*/UseDNS no/' -i /etc/ssh/sshd_config
 mkdir -m 0700 -p ~vagrant/.ssh
@@ -215,12 +228,9 @@ EOKEYS
 chmod 600 ~vagrant/.ssh/authorized_keys
 chown -R vagrant:vagrant ~vagrant/.ssh/
 
-cat > /etc/sudoers.d/vagrant << EOSUDOER
-## Ensure the vagrant user always can use sudo
-Defaults:vagrant !requiretty
-vagrant ALL=(ALL) NOPASSWD: ALL
-EOSUDOER
-chmod 600 /etc/sudoers.d/vagrant
+# No passwordless sudo for the vagrant user (removed, Hermes review
+# 2026-12-18, Stage 3 #1): sudo uses the vagrant user's XML-defined
+# password, like any normal account.
 
 cat > /etc/ssh/sshd_config.d/10-vagrant-insecure-rsa-key.conf <<EOF
 # For now the vagrant insecure key is an rsa key
@@ -228,11 +238,9 @@ cat > /etc/ssh/sshd_config.d/10-vagrant-insecure-rsa-key.conf <<EOF
 PubkeyAcceptedKeyTypes=+ssh-rsa
 EOF
 
-# Further suggestion from @purpleidea (James Shubin) - extend key to root users as well
-mkdir -m 0700 -p /root/.ssh
-cp /home/vagrant/.ssh/authorized_keys /root/.ssh/authorized_keys
-chmod 600 /root/.ssh/authorized_keys
-chown -R root:root /root/.ssh
+# The vagrant insecure key is deliberately NOT copied into root's
+# authorized_keys (removed, Hermes review 2026-12-18, Stage 3 #1):
+# root must not be reachable with a publicly known credential.
 fi
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=2356069
@@ -552,6 +560,14 @@ if [[ "$kiwi_profiles" == *"FEX"* ]]; then
 	rm /usr/bin/rm
 fi
 
+# Access OS desktop customization (Hermes review 2026-12-18, Stage 3
+# #7): everything from here to the end of this block runs ONLY for the
+# Workstation profiles, which are the profiles that supply its
+# dependencies. In particular FEX builds must skip it: the FEX
+# finalization above deletes nearly all of /usr/bin (including mkdir,
+# cat and chmod), so running this block afterwards cannot succeed.
+if [[ "$kiwi_profiles" == *"Workstation"* ]]; then
+
 # Access OS (2026-11-29): write the dconf system defaults (Breeze Dark
 # theme/icons, dark style, orange accent, Orca on) and compile them.
 # The files are written here rather than shipped in the root overlay
@@ -752,6 +768,81 @@ mkdir -p /etc/systemd/system/multi-user.target.wants
 ln -sf /usr/lib/systemd/system/waydroid-container.service \
 	/etc/systemd/system/multi-user.target.wants/waydroid-container.service
 
+# Access OS System76 (2026-12-18): the System76 driver set is added to
+# teams/workstation.xml (system76-power, system76-driver and friends
+# from the szydell/system76 COPR), but the power services must only run
+# on actual System76 hardware — everywhere else Fedora's default power
+# stack stays in charge. So instead of enabling them unconditionally,
+# ship a small detector: a script plus a oneshot unit that runs at
+# every boot, reads the DMI vendor string, and enables+starts the
+# System76 power services on System76 machines or disables/stops and
+# masks them on anything else. The script is idempotent.
+mkdir -p /usr/libexec
+cat > /usr/libexec/access-os-system76-detect <<-'EOF_S76_DETECT'
+#!/bin/bash
+# Access OS System76 hardware detector (2026-12-18).
+#
+# The System76 power services (com.system76.PowerDaemon and
+# system76-power, from the System76 driver set in the image) only make
+# sense on System76 hardware. This script runs at every boot via
+# access-os-system76-detect.service and is idempotent:
+#
+#   - DMI vendor/product matches System76 (System76's DMI vendor
+#     string is "System76", read from /sys/class/dmi/id/sys_vendor):
+#     unmask, enable and start the System76 power services.
+#   - Anything else: stop, disable and mask them, so the machine uses
+#     Fedora's default power stack exactly as stock Fedora would.
+services="com.system76.PowerDaemon.service system76-power.service"
+
+vendor=""
+if [ -r /sys/class/dmi/id/sys_vendor ]; then
+	vendor=$(cat /sys/class/dmi/id/sys_vendor)
+fi
+product=""
+if [ -r /sys/class/dmi/id/product_name ]; then
+	product=$(cat /sys/class/dmi/id/product_name)
+fi
+
+case "$vendor $product" in
+*System76*)
+	for unit in $services; do
+		systemctl unmask "$unit" || true
+		systemctl enable "$unit" || true
+		systemctl start "$unit" || true
+	done
+	;;
+*)
+	for unit in $services; do
+		systemctl stop "$unit" || true
+		systemctl disable "$unit" || true
+		systemctl mask "$unit" || true
+	done
+	;;
+esac
+exit 0
+EOF_S76_DETECT
+chmod 755 /usr/libexec/access-os-system76-detect
+cat > /usr/lib/systemd/system/access-os-system76-detect.service <<-'EOF_S76_UNIT'
+[Unit]
+Description=Access OS System76 hardware detector
+Documentation=file:/usr/libexec/access-os-system76-detect
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/access-os-system76-detect
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+EOF_S76_UNIT
+chmod 644 /usr/lib/systemd/system/access-os-system76-detect.service
+# Enable the detector itself (not the System76 services). Same
+# belt-and-braces pattern as the Waydroid enable above.
+systemctl enable access-os-system76-detect.service || true
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf /usr/lib/systemd/system/access-os-system76-detect.service \
+	/etc/systemd/system/multi-user.target.wants/access-os-system76-detect.service
+
 # Access OS Plymouth theme (2026-11-30): Boo15mario's own theme
 # (access-os-plymouth-theme package, theme name access-os-boot) as the
 # default boot theme. Written as the daemon config directly; the
@@ -876,5 +967,7 @@ systemctl set-default graphical.target
 %end
 EOF_POSTKS
 chmod 644 /usr/share/anaconda/post-scripts/90-access-os-graphical-target.ks
+
+fi # end of Workstation-only Access OS desktop customization block
 
 exit 0

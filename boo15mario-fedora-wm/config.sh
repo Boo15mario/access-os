@@ -16,8 +16,11 @@ echo "Configure image: [$kiwi_iname]-[$kiwi_profiles]..."
 #======================================
 # Set SELinux booleans
 #--------------------------------------
-if [[ "$kiwi_profiles" != *"Container"* ]] && [[ "$kiwi_profiles" != *"FEX"* ]] && [[ "$kiwi_profiles" != *"WSL"* ]]; then
-	## Fixes KDE Plasma, see rhbz#2058657
+if [[ "$kiwi_profiles" == *"KDE"* ]]; then
+	## Fixes KDE Plasma, see rhbz#2058657. Scoped to KDE profiles
+	## only (Hermes review 2026-12-18, Stage 3 #9): no other desktop
+	## needs this SELinux relaxation, so it is no longer applied to
+	## nearly every profile.
 	setsebool -P selinuxuser_execmod 1
 fi
 
@@ -44,7 +47,7 @@ if [[ "$kiwi_profiles" != *"Container"* ]] && [[ "$kiwi_profiles" != *"FEX"* ]] 
 	if [[ "$kiwi_profiles" == *"Disk"* ]]; then
 		## Write `menu_auto_hide=1` into grubenv to match Fedora anaconda installs
 		## Set boot_indeterminate to avoid displaying the grub menu on first boot
-		if [[ "$kiwi_profiles" != *"Server"* ]] || [[ "$kiwi_profiles" != *"Cloud"* ]]; then
+		if [[ "$kiwi_profiles" != *"Server"* ]] && [[ "$kiwi_profiles" != *"Cloud"* ]]; then
 			grub2-editenv /boot/grub2/grubenv set menu_auto_hide=1 boot_indeterminate=1
 		fi
 	fi
@@ -507,6 +510,15 @@ vt = 1
 # greeter itself is unchanged and never delayed by the sound.
 command = "dbus-run-session cage -s -- /usr/libexec/access-os-greeter-session"
 user = "greetd"
+EOF_GREETD
+# Live images only (Hermes review 2026-12-18, Stage 3 #2): the
+# [initial_session] block exists so LIVE images let the livesys
+# service handle autologin instead of the greeter. It must never be
+# written into an installed system, where it would start an endless
+# root session instead of the login screen, so it is appended only
+# when the Live profile (MiracleWM-Live) is being built.
+if [[ "$kiwi_profiles" == *"Live"* ]]; then
+cat >> /etc/greetd/config.toml <<'EOF_GREETD_LIVE'
 
 [initial_session]
 # For live ISO autologin to the live user session.
@@ -514,7 +526,8 @@ user = "greetd"
 # (the WM image's config.sh sets livesys_session="miraclewm").
 command = "sleep infinity"
 user = "root"
-EOF_GREETD
+EOF_GREETD_LIVE
+fi
 cat > /etc/greetd/waygreet.toml <<'EOF_WAYGREET'
 # waygreet configuration for Access OS WM edition
 # Accessibility-first greeter for greetd
@@ -857,21 +870,37 @@ else
         >/dev/null 2>&1 || :
 fi
 
-# End the session: compositor IPC first, then loginctl, then (last
-# resort) the compositor process itself.
+# End the session. Session-scoped only (Hermes review 2026-12-18,
+# Stage 3 #10, same fix as the packaged access-os-logoff): other
+# sessions belonging to the same user must never be touched, so
+# there is deliberately no process-name-wide pgrep/pkill fallback.
+# Primary path: ask this session's compositor to exit over its IPC.
 if command -v miraclemsg >/dev/null 2>&1; then
     miraclemsg exit >/dev/null 2>&1 || :
     sleep 1
 fi
-if pgrep -x miracle-wm >/dev/null 2>&1; then
-    if [ -n "${XDG_SESSION_ID:-}" ] \
-       && command -v loginctl >/dev/null 2>&1; then
+# Fallback: terminate this session via loginctl.
+if [ -n "${XDG_SESSION_ID:-}" ] \
+   && command -v loginctl >/dev/null 2>&1; then
+    # If the session is already gone, we are done.
+    if loginctl show-session "$XDG_SESSION_ID" >/dev/null 2>&1; then
         loginctl terminate-session "$XDG_SESSION_ID" \
             >/dev/null 2>&1 || :
         sleep 1
+    else
+        exit 0
+    fi
+    # Last resort: signal only this session's leader process (the
+    # compositor), resolved from loginctl -- never a name-wide kill.
+    if loginctl show-session "$XDG_SESSION_ID" >/dev/null 2>&1; then
+        leader=$(loginctl show-session "$XDG_SESSION_ID" \
+            -p Leader --value 2>/dev/null) || leader=""
+        case "$leader" in
+            ''|*[!0-9]*) : ;;
+            *) kill "$leader" >/dev/null 2>&1 || : ;;
+        esac
     fi
 fi
-pgrep -x miracle-wm >/dev/null 2>&1 && pkill -x miracle-wm || :
 exit 0
 EOF_LOGOFF
 chmod 755 /usr/libexec/access-os-sound-play \
@@ -896,6 +925,7 @@ cat > /usr/lib/systemd/system/access-os-shutdown-sound.service <<'EOF_SHUTDOWN_U
 [Unit]
 Description=Play the Access OS shutdown sound
 DefaultDependencies=no
+Conflicts=shutdown.target
 After=sound.target
 Before=shutdown.target reboot.target poweroff.target halt.target
 
@@ -914,6 +944,42 @@ chmod 644 /usr/lib/systemd/system/access-os-shutdown-sound.service
 mkdir -p /etc/systemd/system/multi-user.target.wants
 ln -sf /usr/lib/systemd/system/access-os-shutdown-sound.service \
 	/etc/systemd/system/multi-user.target.wants/access-os-shutdown-sound.service
+
+#======================================
+# WM wiring gate (Hermes review 2026-12-18, Stage 3 #3)
+#--------------------------------------
+# FAIL LOUDLY: greetd and the seeded MiracleWM session above are
+# wired to executables that the Access OS WM component packages
+# supply (waygreet, wayshell, waylock, waytray, waynotify,
+# waysounds, wayosd, plus cage and miracle-wm). Until those COPR
+# packages land in the image, building anyway would produce an
+# image whose login screen and session cannot start. So verify
+# every executable the wiring depends on -- the greeter command in
+# /etc/greetd/config.toml, the helper this script seeded, and every
+# command the seeded miracle-wm config.yaml invokes -- and fail
+# the build, naming what is missing, instead of shipping a
+# broken-login image. This intentionally makes the WM image build
+# FAIL until the COPR packages land; that is the requested
+# behavior.
+access_os_wm_missing=""
+for access_os_wm_exe in waygreet cage miracle-wm \
+	wayshell-launcher wayshell-panel waylock waytray-daemon \
+	waynotify waysounds wayosd; do
+	if [ ! -x "/usr/bin/$access_os_wm_exe" ] && [ ! -x "/usr/libexec/$access_os_wm_exe" ]; then
+		access_os_wm_missing="$access_os_wm_missing $access_os_wm_exe"
+	fi
+done
+for access_os_wm_exe in access-os-greeter-session access-os-sound-play access-os-logoff; do
+	if [ ! -x "/usr/libexec/$access_os_wm_exe" ]; then
+		access_os_wm_missing="$access_os_wm_missing $access_os_wm_exe"
+	fi
+done
+if [ -n "$access_os_wm_missing" ]; then
+	echo "Access OS WM wiring gate FAILED: executables required by the greetd/MiracleWM session wiring are missing from the image:$access_os_wm_missing" >&2
+	echo "The Access OS WM component packages (COPR boo15mario/access-os) must be packaged and included before this image can build; refusing to produce a broken-login image." >&2
+	exit 1
+fi
+unset access_os_wm_missing access_os_wm_exe
 
 #======================================
 # Finalization steps

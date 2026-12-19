@@ -1,4 +1,14 @@
 <image>
+	<!-- DEVELOPMENT-ONLY PROFILES (Hermes review 2026-12-18, Stage 3
+	     #1): the fixed "vagrant" password below and the standard
+	     Vagrant insecure key installed by config.sh are the Vagrant
+	     ecosystem contract for throwaway development boxes ONLY.
+	     These profiles must never be deployed or shared as
+	     general-purpose images. config.sh no longer copies the key
+	     into root's authorized_keys and no longer grants the vagrant
+	     user passwordless sudo, so standard Vagrant
+	     passwordless-sudo workflows will need the sudo password
+	     ("vagrant"); that is the accepted tradeoff. -->
 	<profiles>
 		<profile name="VagrantCore" description="Vagrant core packages">
 			<requires profile="CloudCore"/>

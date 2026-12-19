@@ -14,7 +14,8 @@
 		<timezone>UTC</timezone>
 		<release-version>45</release-version>
 	</preferences>
-	<include from="this://./repositories/core.xml"/>
+	<!-- core.xml was a local symlink to core-nonrawhide.xml that does not survive a fresh checkout / snapshot push (Hermes review 2026-12-18, Stage 3 #4); include the real file directly, the same way Fedora-ELN.kiwi includes core-eln.xml. -->
+	<include from="this://./repositories/core-nonrawhide.xml"/>
 	<include from="this://./repositories/custom.xml"/>
 	<include from="this://./components/common.xml"/>
 	<include from="this://./components/boot.xml"/>
