@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!-- Access OS — Tumbleweed edition (stage 1, 2026-12-19).
+     Parallel flavour of Access OS, based on openSUSE Tumbleweed.
+     The Fedora KIWI tree (~/workspace/fedora-custom-image/boo15mario-fedora/)
+     remains the shipping base; this tree mirrors its structure
+     (main description + repositories/ + components/ + teams/ + config.sh)
+     for the openSUSE base. Desktop profile only in this stage;
+     the Arcade profile and the installer are later stages
+     (installer decision pending the Agama audit — see BUILD-NOTES.md).
+
+     Legal (openSUSE Trademark Guidelines; brief:
+     ~/workspace/your_files/access-os-opensuse-legal-brief.md):
+     the product name is Access OS with the sanctioned tag-line
+     "Based on openSUSE"; openSUSE branding packages are NOT shipped
+     (see the branding swap in teams/desktop.xml). -->
+<image schemaversion="7.4" name="AccessOS">
+	<description type="system">
+		<author>Boo15mario</author>
+		<contact>boo15mario.com</contact>
+		<specification>Access OS — Based on openSUSE</specification>
+	</description>
+	<preferences>
+		<!-- Stage-1 placeholder version; Tumbleweed is rolling, so the
+		     image version is Access OS's own, not an upstream release
+		     number (the Fedora tree's 45 has no Tumbleweed analogue). -->
+		<version>0.1</version>
+		<packagemanager>zypper</packagemanager>
+		<locale>en_US</locale>
+		<keytable>us</keytable>
+		<timezone>UTC</timezone>
+	</preferences>
+	<include from="this://./repositories/core.xml"/>
+	<include from="this://./repositories/custom.xml"/>
+	<include from="this://./components/common.xml"/>
+	<include from="this://./components/boot.xml"/>
+	<include from="this://./components/desktops/common.xml"/>
+	<include from="this://./components/desktops/gnome.xml"/>
+	<include from="this://./components/live.xml"/>
+	<include from="this://./components/users.xml"/>
+	<include from="this://./teams/desktop.xml"/>
+	<packages type="bootstrap">
+		<package name="filesystem"/>
+	</packages>
+</image>

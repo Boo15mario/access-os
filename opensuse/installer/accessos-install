@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+# accessos-install — Access OS installer, Tumbleweed edition.
+# By Boo15mario.  Plain Python 3, standard library only.
+# See README-INSTALLER.md in this directory for design and usage.
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from access_os_installer.cli import main
+
+if __name__ == "__main__":
+    raise SystemExit(main())

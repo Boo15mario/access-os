@@ -1,0 +1,17 @@
+<image>
+	<profiles>
+		<profile name="BaseCommon" description="Base common packages"/>
+		<profile name="HardwareCommon" description="Base common packages for hardware support"/>
+	</profiles>
+	<!-- Mirror of the Fedora tree's components/common.xml, with the
+	     Fedora comps collections (standard, hardware-support)
+	     replaced by their openSUSE pattern packages. Pattern
+	     packages are real packages in the Tumbleweed oss repo
+	     (verified against the repo metadata, see BUILD-NOTES.md). -->
+	<packages type="image" patternType="plusRecommended" profiles="BaseCommon">
+		<package name="patterns-base-base"/>
+	</packages>
+	<packages type="image" patternType="plusRecommended" profiles="HardwareCommon">
+		<package name="patterns-base-hardware"/>
+	</packages>
+</image>

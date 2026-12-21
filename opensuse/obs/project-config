@@ -1,0 +1,11 @@
+# Project config (prjconf) for home:Boo15mario:AccessOS
+# Staged 2026-12-20. Intentionally near-empty for the first upload:
+# the own packages are noarch data packages and vendored-binary
+# repacks that built clean on Fedora/COPR without project-level
+# tuning. Add entries here only when a build proves one is needed.
+# Known candidates if builds ask for them:
+# - blindpilot / muse-cli / codex-cli ship prebuilt upstream payloads;
+#   if OBS post-build checks reject bundled libraries, the fix is a
+#   per-package rpmlintrc / spec-level adjustment first, prjconf last.
+# - Nothing here may weaken the base: builds run against
+#   openSUSE:Factory snapshot, x86_64 only.

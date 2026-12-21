@@ -1,0 +1,189 @@
+{
+ "profile": "Desktop-Live",
+ "repos": [
+  {
+   "alias": "packman-essentials",
+   "url": "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed/Essentials/",
+   "priority": 90,
+   "signing_keys": []
+  },
+  {
+   "alias": "packman-multimedia",
+   "url": "https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed/Multimedia/",
+   "priority": 90,
+   "signing_keys": []
+  },
+  {
+   "alias": "opensuse-openh264",
+   "url": "https://codecs.opensuse.org/openh264/openSUSE_Tumbleweed/",
+   "priority": null,
+   "signing_keys": []
+  },
+  {
+   "alias": "libdvdcss",
+   "url": "http://opensuse-guide.org/repo/openSUSE_Tumbleweed/",
+   "priority": null,
+   "signing_keys": []
+  },
+  {
+   "alias": "obs-boo15mario-access-os",
+   "url": "https://download.opensuse.org/repositories/home:/Boo15mario:/AccessOS/openSUSE_Tumbleweed/",
+   "priority": null,
+   "signing_keys": []
+  },
+  {
+   "alias": "claude-code",
+   "url": "https://downloads.claude.ai/claude-code/rpm/stable",
+   "priority": null,
+   "signing_keys": [
+    "https://downloads.claude.ai/keys/claude-code.asc"
+   ]
+  },
+  {
+   "alias": "google-chrome",
+   "url": "https://dl.google.com/linux/chrome/rpm/stable/$basearch",
+   "priority": null,
+   "signing_keys": [
+    "https://dl.google.com/linux/linux_signing_key.pub"
+   ]
+  },
+  {
+   "alias": "vivaldi",
+   "url": "https://repo.vivaldi.com/archive/rpm/x86_64",
+   "priority": null,
+   "signing_keys": [
+    "https://repo.vivaldi.com/archive/linux_signing_key.pub"
+   ]
+  },
+  {
+   "alias": "tumbleweed-oss",
+   "url": "https://download.opensuse.org/tumbleweed/repo/oss/",
+   "priority": null,
+   "signing_keys": []
+  },
+  {
+   "alias": "tumbleweed-non-oss",
+   "url": "https://download.opensuse.org/tumbleweed/repo/non-oss/",
+   "priority": null,
+   "signing_keys": []
+  },
+  {
+   "alias": "tumbleweed-update",
+   "url": "https://ftp.gwdg.de/pub/opensuse/update/tumbleweed/",
+   "priority": null,
+   "signing_keys": []
+  }
+ ],
+ "packages": [
+  "filesystem",
+  "claude-code",
+  "google-chrome-stable",
+  "tailscale",
+  "virt-manager",
+  "libvirt-daemon",
+  "libvirt-daemon-qemu",
+  "qemu",
+  "qemu-x86",
+  "qemu-img",
+  "qemu-tools",
+  "qemu-guest-agent",
+  "gtk2-metatheme-breeze6",
+  "gtk3-metatheme-breeze6",
+  "gtk4-metatheme-breeze6",
+  "kf6-breeze-icons",
+  "breeze6",
+  "breeze6-cursors",
+  "orca",
+  "branding-upstream",
+  "gdm-branding-upstream",
+  "grub2-branding-upstream",
+  "plymouth-branding-upstream",
+  "gtk2-branding-upstream",
+  "gtk3-branding-upstream",
+  "gtk4-branding-upstream",
+  "gio-branding-upstream",
+  "gnome-menus-branding-upstream",
+  "libreoffice-branding-upstream",
+  "MozillaFirefox-branding-upstream",
+  "NetworkManager-branding-upstream",
+  "PackageKit-branding-upstream",
+  "systemd-default-settings-branding-upstream",
+  "gfxboot-branding-upstream",
+  "ffmpeg",
+  "gstreamer-plugins-base",
+  "gstreamer-plugins-good",
+  "gstreamer-plugins-good-extra",
+  "gstreamer-plugins-bad",
+  "gstreamer-plugins-bad-codecs",
+  "gstreamer-plugins-ugly",
+  "gstreamer-plugins-ugly-codecs",
+  "gstreamer-plugins-libav",
+  "libopenh264-8",
+  "mozilla-openh264",
+  "lame",
+  "libmp3lame0",
+  "libdvdcss2",
+  "libaacs0",
+  "libbluray4",
+  "libdvdnav4",
+  "libdvdread8",
+  "faad2",
+  "flac",
+  "opus-tools",
+  "vorbis-tools",
+  "wavpack",
+  "x264",
+  "x265",
+  "gh",
+  "git",
+  "rclone",
+  "vlc",
+  "vivaldi-stable",
+  "access-os-branding",
+  "openSUSE-repos-Tumbleweed",
+  "gnome-tweaks",
+  "gedit",
+  "celluloid",
+  "caja",
+  "lxterminal",
+  "glibc-locale",
+  "patterns-gnome-gnome",
+  "gdm",
+  "patterns-base-basic_desktop",
+  "kernel-default",
+  "grub2",
+  "grub2-x86_64-efi",
+  "grub2-i386-pc",
+  "shim",
+  "dracut",
+  "dracut-kiwi-live",
+  "patterns-base-base",
+  "patterns-base-hardware"
+ ],
+ "locks": [
+  "branding-openSUSE",
+  "gdm-branding-openSUSE",
+  "grub2-branding-openSUSE",
+  "plymouth-branding-openSUSE",
+  "gtk2-branding-openSUSE",
+  "gtk3-branding-openSUSE",
+  "gtk4-branding-openSUSE",
+  "gio-branding-openSUSE",
+  "gnome-menus-branding-openSUSE",
+  "libreoffice-branding-openSUSE",
+  "MozillaFirefox-branding-openSUSE",
+  "NetworkManager-branding-openSUSE",
+  "PackageKit-branding-openSUSE",
+  "systemd-default-settings-branding-openSUSE",
+  "gfxboot-branding-openSUSE",
+  "openSUSE-release",
+  "wallpaper-branding-openSUSE",
+  "systemd-presets-branding-openSUSE",
+  "hicolor-icon-theme-branding-openSUSE",
+  "kernel-default-extra",
+  "pipewire-config-raop"
+ ],
+ "deletes": [
+  "pipewire-config-raop"
+ ]
+}

@@ -1,0 +1,27 @@
+<image>
+	<profiles>
+		<profile name="BootCore" description="Boot core packages"/>
+		<profile name="BootCoreLive" description="Boot core packages for Live DVDs">
+			<requires profile="BootCore"/>
+		</profile>
+	</profiles>
+	<!-- Mirror of the Fedora tree's components/boot.xml, x86_64 only
+	     (Access OS ships x86_64; the Fedora tree's other arches are
+	     upstream's, not Access OS's). Fedora names map as:
+	     kernel-core/kernel -> kernel-default, grub2-efi-x64 ->
+	     grub2-x86_64-efi, shim-signed-x64 -> shim. -->
+	<packages type="image" patternType="plusRecommended" profiles="BootCore">
+		<package name="kernel-default"/>
+		<package name="grub2"/>
+		<package name="grub2-x86_64-efi" arch="x86_64"/>
+		<package name="grub2-i386-pc" arch="x86_64"/>
+		<package name="shim" arch="x86_64"/>
+		<package name="dracut"/>
+		<ignore name="kernel-default-extra"/>
+	</packages>
+	<packages type="image" patternType="plusRecommended" profiles="BootCoreLive">
+		<!-- Live boot support: the KIWI live dracut modules, the
+		     openSUSE counterpart of Fedora's dracut-live. -->
+		<package name="dracut-kiwi-live"/>
+	</packages>
+</image>

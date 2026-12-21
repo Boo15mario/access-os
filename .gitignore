@@ -1,0 +1,8 @@
+*.iso
+*.qcow2
+*.img
+__pycache__/
+*.pyc
+rpmbuild/
+BUILD/
+BUILDROOT/

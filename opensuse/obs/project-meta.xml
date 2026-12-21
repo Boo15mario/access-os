@@ -1,0 +1,15 @@
+<project name="home:Boo15mario:AccessOS">
+  <title>Access OS</title>
+  <description>Access OS — Based on openSUSE. Packages for Access OS, an
+accessibility-focused Linux distribution built by Boo15mario on
+openSUSE Tumbleweed: its own branding, boot theme, speech (Piper)
+voice data, and the small tools the Fedora edition ships from COPR
+(muse-cli, codex-cli, blindpilot). Access OS is an independent
+project; it is not provided, endorsed, or supported by SUSE or the
+openSUSE project.</description>
+  <person userid="Boo15mario" role="maintainer"/>
+  <repository name="openSUSE_Tumbleweed">
+    <path project="openSUSE:Factory" repository="snapshot"/>
+    <arch>x86_64</arch>
+  </repository>
+</project>

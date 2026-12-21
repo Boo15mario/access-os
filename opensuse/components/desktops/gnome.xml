@@ -1,0 +1,18 @@
+<image>
+	<profiles>
+		<profile name="GNOME-Desktop" description="GNOME Desktop">
+			<requires profile="DesktopCommon"/>
+		</profile>
+	</profiles>
+	<!-- Mirror of the Fedora tree's components/desktops/gnome.xml:
+	     Fedora's workstation-product-environment comps environment
+	     is openSUSE's GNOME pattern. patterns-gnome-gnome is the
+	     full GNOME desktop pattern (it pulls gnome_basis and the
+	     apps pattern); gdm is named explicitly because Access OS's
+	     defaults (Orca at login, dconf system defaults) are wired
+	     around the GNOME/GDM stack. -->
+	<packages type="image" patternType="plusRecommended" profiles="GNOME-Desktop">
+		<package name="patterns-gnome-gnome"/>
+		<package name="gdm"/>
+	</packages>
+</image>

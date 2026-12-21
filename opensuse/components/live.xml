@@ -1,0 +1,31 @@
+<image>
+	<profiles>
+		<profile name="LiveInstall" description="Live ISO">
+			<requires profile="BaseCommon"/>
+			<requires profile="BootCoreLive"/>
+		</profile>
+	</profiles>
+	<!-- Mirror of the Fedora tree's components/liveinstall.xml
+	     MINUS the installer: the Fedora file's anaconda packages
+	     have no place here yet. The installer for the Tumbleweed
+	     edition is an open decision pending the Agama audit
+	     (BUILD-NOTES.md) — this stage builds a live ISO only, and
+	     no installer packages are included. Differences from the
+	     Fedora type: squashfs instead of erofs (the long-standing
+	     openSUSE live setup the KIWI live dracut modules expect),
+	     x86_64 only. -->
+	<preferences profiles="LiveInstall" arch="x86_64">
+		<type image="iso"
+			publisher="Access OS" volid="AccessOS_Linux" application_id="AccessOS_Linux"
+			primary="true" flags="dmsquash" filesystem="squashfs"
+			mediacheck="true"
+			firmware="uefi" efiparttable="gpt" efifatimagesize="30" kernelcmdline="quiet"
+			fscreateoptions="-comp xz"
+			>
+			<bootloader name="grub2" console="console" timeout="10"/>
+		</type>
+	</preferences>
+	<packages type="image" patternType="plusRecommended" profiles="LiveInstall">
+		<package name="glibc-locale" arch="x86_64"/>
+	</packages>
+</image>

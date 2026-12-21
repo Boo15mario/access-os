@@ -1,0 +1,263 @@
+<image>
+	<profiles>
+		<profile name="Desktop-Live" description="Access OS Desktop Edition Live DVD">
+			<requires profile="GNOME-Desktop"/>
+			<requires profile="LiveInstall"/>
+		</profile>
+	</profiles>
+	<!-- This file is the Tumbleweed mirror of the Fedora tree's
+	     teams/workstation.xml: Boo15mario's additions on top of the
+	     GNOME base. Desktop profile only in this stage — the Arcade
+	     packages from the Fedora file (mame, retroarch,
+	     emulationstation-de, access-os-arcade-config) are NOT here;
+	     they arrive with the Arcade stage. Every name below was
+	     verified against the live Tumbleweed / Packman / OpenH264 /
+	     libdvdcss repo metadata on 2026-12-19 — see the mapping
+	     table in BUILD-NOTES.md for the Fedora -> Tumbleweed name
+	     for every package, including the gaps. -->
+	<packages type="image" profiles="Desktop-Live">
+		<!-- Vendor apps (2026-11-23 on Fedora): claude-code and
+		     google-chrome-stable come from the same distro-agnostic
+		     vendor RPM repos as on Fedora (repositories/custom.xml).
+		     tailscale needs no vendor repo here: Tumbleweed oss
+		     ships it. -->
+		<package name="claude-code"/>
+		<package name="google-chrome-stable"/>
+		<package name="tailscale"/>
+		<!-- Virtualisation (2026-11-23 on Fedora): virt-manager with
+		     libvirt and the QEMU set. Name mapping: Fedora's libvirt
+		     splits into libvirt-daemon + libvirt-daemon-qemu (the
+		     plain libvirt package also exists); qemu-kvm has no
+		     separate openSUSE package — the x86 emulator set is
+		     qemu + qemu-x86 (qemu-kvm is a provides of qemu-x86). -->
+		<package name="virt-manager"/>
+		<package name="libvirt-daemon"/>
+		<package name="libvirt-daemon-qemu"/>
+		<package name="qemu"/>
+		<package name="qemu-x86"/>
+		<package name="qemu-img"/>
+		<package name="qemu-tools"/>
+		<package name="qemu-guest-agent"/>
+		<!-- Access OS layer (2026-11-29 on Fedora): Breeze Dark theme
+		     + icons, Orca. Name mapping: breeze-gtk splits into the
+		     gtk2/gtk3/gtk4 metatheme packages, breeze-icon-theme is
+		     kf6-breeze-icons, plasma-breeze is breeze6, and the
+		     breeze_cursors cursor theme is its own package
+		     (breeze6-cursors) instead of part of the icon theme. -->
+		<package name="gtk2-metatheme-breeze6"/>
+		<package name="gtk3-metatheme-breeze6"/>
+		<package name="gtk4-metatheme-breeze6"/>
+		<package name="kf6-breeze-icons"/>
+		<package name="breeze6"/>
+		<package name="breeze6-cursors"/>
+		<package name="orca"/>
+		<!-- Branding swap (openSUSE Trademark Guidelines; legal brief
+		     §2): a modified distribution must not ship the
+		     *-branding-openSUSE packages. The Guidelines describe
+		     *-branding-basedonopensuse counterparts, but NONE exist
+		     in the current Tumbleweed repo metadata (verified
+		     2026-12-19, names and provides) — the counterparts that
+		     do exist are the *-branding-upstream packages, so those
+		     are named explicitly here and the openSUSE variants are
+		     on the ignore list below. Three openSUSE branding
+		     packages have no -upstream counterpart
+		     (wallpaper-branding-openSUSE,
+		     systemd-presets-branding-openSUSE,
+		     hicolor-icon-theme-branding-openSUSE): they are ignored
+		     with no -upstream replacement. access-os-branding is
+		     now in the image, but its current payload (identity,
+		     notice and logos) provides neither the
+		     wallpaper-branding capability nor a wallpaper payload,
+		     so the wallpaper question remains open; the presets
+		     question is a build-time item in BUILD-NOTES.md.
+		     Access OS's own branding Plymouth theme
+		     also waits on OBS (commented block below); until then
+		     plymouth-branding-upstream carries the stock spinner. -->
+		<package name="branding-upstream"/>
+		<package name="gdm-branding-upstream"/>
+		<package name="grub2-branding-upstream"/>
+		<package name="plymouth-branding-upstream"/>
+		<package name="gtk2-branding-upstream"/>
+		<package name="gtk3-branding-upstream"/>
+		<package name="gtk4-branding-upstream"/>
+		<package name="gio-branding-upstream"/>
+		<package name="gnome-menus-branding-upstream"/>
+		<package name="libreoffice-branding-upstream"/>
+		<package name="MozillaFirefox-branding-upstream"/>
+		<package name="NetworkManager-branding-upstream"/>
+		<package name="PackageKit-branding-upstream"/>
+		<package name="systemd-default-settings-branding-upstream"/>
+		<package name="gfxboot-branding-upstream"/>
+		<!-- Access OS media stack (2026-12-18 on Fedora, from
+		     Boo15mario's post-install list): full ffmpeg (Packman's
+		     build, preferred via the repo priority in custom.xml —
+		     the counterpart of the RPM Fusion swap that deletes
+		     ffmpeg-free on Fedora; openSUSE has no ffmpeg-free, its
+		     oss ffmpeg is the codec-limited build Packman
+		     supersedes), the GStreamer set, OpenH264, and the
+		     DVD/codec library set. Name mapping highlights:
+		     gstreamer1-plugins-* drop the "1"; Fedora's
+		     -bad-free-extras and -bad-freeworld collapse into oss's
+		     gstreamer-plugins-bad plus Packman's
+		     gstreamer-plugins-bad-codecs / -ugly-codecs add-ons;
+		     lame-libs is libmp3lame0; the versioned library names
+		     (libbluray4, libdvdnav4, libdvdread8, libaacs0) are
+		     openSUSE's. libdvdcss2 comes from the libdvdcss repo.
+		     NOTE: the Fedora tree's redistribution flag applies
+		     unchanged — libdvdcss + full codecs in a publicly
+		     distributed ISO are a gray area; revisit before the
+		     ISO is published. -->
+		<package name="ffmpeg"/>
+		<package name="gstreamer-plugins-base"/>
+		<package name="gstreamer-plugins-good"/>
+		<package name="gstreamer-plugins-good-extra"/>
+		<package name="gstreamer-plugins-bad"/>
+		<package name="gstreamer-plugins-bad-codecs"/>
+		<package name="gstreamer-plugins-ugly"/>
+		<package name="gstreamer-plugins-ugly-codecs"/>
+		<package name="gstreamer-plugins-libav"/>
+		<!-- OpenH264 (2026-12-21 fix pass, from the Dec 20 VM
+		     install test): the binary package is libopenh264-8 —
+		     "openh264" exists in the Cisco repo only as a source
+		     package, so zypper found no provider for it.
+		     gstreamer-plugin-openh264 is deliberately NOT named:
+		     the Cisco repo's build requires libopenh264.so.7,
+		     which that repo no longer ships for x86_64 (only
+		     libopenh264-8 / .so.8; .so.7 exists only for
+		     ppc64). mozilla-openh264 still gives Firefox the
+		     codec, and gstreamer-plugins-libav above covers
+		     GStreamer H.264 decode. Revisit if Cisco rebuilds
+		     the plugin against .so.8. -->
+		<package name="libopenh264-8"/>
+		<package name="mozilla-openh264"/>
+		<package name="lame"/>
+		<package name="libmp3lame0"/>
+		<package name="libdvdcss2"/>
+		<package name="libaacs0"/>
+		<package name="libbluray4"/>
+		<package name="libdvdnav4"/>
+		<package name="libdvdread8"/>
+		<package name="faad2"/>
+		<package name="flac"/>
+		<package name="opus-tools"/>
+		<package name="vorbis-tools"/>
+		<package name="wavpack"/>
+		<package name="x264"/>
+		<package name="x265"/>
+		<!-- Access OS utilities (2026-12-18 on Fedora): gh, git,
+		     rclone and vlc keep their names (vlc's full-codec build
+		     is Packman's, via the repo priority); vivaldi-stable
+		     uses the same Vivaldi RPM repo as on Fedora. -->
+		<package name="gh"/>
+		<package name="git"/>
+		<package name="rclone"/>
+		<package name="vlc"/>
+		<package name="vivaldi-stable"/>
+		<!-- Access OS's own branding is now built in OBS project
+		     home:Boo15mario:AccessOS and is supplied by the
+		     obs-boo15mario-access-os repository above. Since
+		     1.1 it is also the distribution-release replacement
+		     (BUILD-NOTES.md open item 7): it provides/conflicts
+		     distribution-release and ships AccessOS.prod, so
+		     openSUSE-release is on the ignore list below. -->
+		<package name="access-os-branding"/>
+		<!-- Repo plumbing is a separate package from
+		     openSUSE-release (zypper service definitions for the
+		     Tumbleweed repos live here, not in the release
+		     package). Nothing in oss requires or recommends it
+		     into this set — only patterns-media-rest_dvd
+		     recommends it, and that pattern is not in the
+		     image — so it is named explicitly to survive the
+		     openSUSE-release displacement above. -->
+		<package name="openSUSE-repos-Tumbleweed"/>
+		<!-- NOT YET AVAILABLE for Tumbleweed — kept here, commented
+		     out, so the intent survives. Each needs an OBS build
+		     (or, for waydroid and the System76 set, a package that
+		     does not exist in Tumbleweed at all) before it can be
+		     uncommented; see BUILD-NOTES.md §Gaps.
+		<package name="waydroid"/>
+		<package name="access-os-plymouth-theme"/>
+		<package name="piper-tts"/>
+		<package name="piper-voice-en-us"/>
+		<package name="muse-cli"/>
+		<package name="codex-cli"/>
+		<package name="blindpilot"/>
+		<package name="system76-driver"/>
+		<package name="system76-power"/>
+		<package name="system76-firmware"/>
+		<package name="firmware-manager"/>
+		<package name="system76-acpi-dkms"/>
+		<package name="system76-io-dkms"/>
+		-->
+		<!-- Branding compliance: the GNOME pattern and friends would
+		     otherwise pull the openSUSE branding packages in
+		     alongside the -upstream replacements (the counterpart of
+		     the Fedora file's fedora-release/fedora-logos ignores). -->
+		<ignore name="branding-openSUSE"/>
+		<ignore name="gdm-branding-openSUSE"/>
+		<ignore name="grub2-branding-openSUSE"/>
+		<ignore name="plymouth-branding-openSUSE"/>
+		<ignore name="gtk2-branding-openSUSE"/>
+		<ignore name="gtk3-branding-openSUSE"/>
+		<ignore name="gtk4-branding-openSUSE"/>
+		<ignore name="gio-branding-openSUSE"/>
+		<ignore name="gnome-menus-branding-openSUSE"/>
+		<ignore name="libreoffice-branding-openSUSE"/>
+		<ignore name="MozillaFirefox-branding-openSUSE"/>
+		<ignore name="NetworkManager-branding-openSUSE"/>
+		<ignore name="PackageKit-branding-openSUSE"/>
+		<ignore name="systemd-default-settings-branding-openSUSE"/>
+		<ignore name="gfxboot-branding-openSUSE"/>
+		<!-- openSUSE-release is displaced, not just rebranded:
+		     access-os-branding 1.1 provides/conflicts
+		     distribution-release and owns /usr/lib/os-release,
+		     /etc/os-release and /etc/products.d/AccessOS.prod,
+		     so the upstream release package must not be
+		     installed alongside it (file conflicts). Unlike
+		     wallpaper-branding-openSUSE below, this ignore is
+		     safe for the CLI installer's lock translation to
+		     lock: access-os-branding is in the install set and
+		     provides the distribution-release capability the
+		     base chain (aaa_base, kernels,
+		     patterns-base-minimal_base) requires, all
+		     unversioned, and nothing in oss requires
+		     openSUSE-release by name or recommends it. -->
+		<ignore name="openSUSE-release"/>
+		<!-- wallpaper-branding-openSUSE stays ignored here (the
+		     intent stands, and KIWI's ignore semantics drop the
+		     pattern chain's requirement on it), but the CLI
+		     installer's zypper-lock translation exempts this one
+		     name: it is the only provider of the
+		     wallpaper-branding capability, so a lock makes the
+		     install unsolvable. See installer kiwi.py
+		     (UNLOCKABLE_IGNORES) and BUILD-NOTES.md §Installer. -->
+		<ignore name="wallpaper-branding-openSUSE"/>
+		<ignore name="systemd-presets-branding-openSUSE"/>
+		<ignore name="hicolor-icon-theme-branding-openSUSE"/>
+	</packages>
+	<packages type="image" profiles="GNOME-Desktop">
+		<!-- Access OS GNOME apps (2026-12-18 on Fedora): the GNOME
+		     desktop apps from Boo15mario's post-install list, scoped
+		     to the GNOME-Desktop profile exactly as on Fedora
+		     (caja and lxterminal are scoped too, at Boo15mario's
+		     direction). All five keep their Fedora names on
+		     Tumbleweed (verified in the oss metadata). -->
+		<package name="gnome-tweaks"/>
+		<package name="gedit"/>
+		<package name="celluloid"/>
+		<package name="caja"/>
+		<package name="lxterminal"/>
+	</packages>
+	<packages type="delete" profiles="Desktop-Live">
+		<!-- Boo15mario 2026-11-23: no PipeWire RAOP/AirPlay
+		     discovery, confirmed deliberate 2026-12-18. Same
+		     package name on openSUSE (verified in the oss
+		     metadata): this delete entry strips it from the
+		     finished image exactly as on Fedora. -->
+		<package name="pipewire-config-raop"/>
+		<!-- No ffmpeg-free entry: openSUSE has no such package.
+		     The oss ffmpeg is codec-limited, and the Packman repo
+		     priority in repositories/custom.xml is what makes the
+		     full build win — the counterpart of Fedora's swap. -->
+	</packages>
+</image>

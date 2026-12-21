@@ -1,0 +1,36 @@
+<image>
+	<!-- openSUSE Tumbleweed core repositories (mirror of the Fedora
+	     tree's repositories/core-nonrawhide.xml). imageinclude=true
+	     keeps each repo on the installed system, not just in the
+	     build. Tumbleweed is rolling: there is no $releasever segment
+	     in these URLs. Signing keys are imported from each
+	     repository's own metadata (repomd.xml.key); the current
+	     openSUSE-release RPM ships no key files (verified against
+	     its 20261219 file list), and this tree ignores that
+	     package anyway — access-os-branding replaces it as the
+	     distribution-release provider (BUILD-NOTES.md open
+	     item 7). -->
+	<repository type="rpm-md" alias="tumbleweed-oss" imageinclude="true">
+		<source path="https://download.opensuse.org/tumbleweed/repo/oss/"/>
+	</repository>
+	<repository type="rpm-md" alias="tumbleweed-non-oss" imageinclude="true">
+		<source path="https://download.opensuse.org/tumbleweed/repo/non-oss/"/>
+	</repository>
+	<!-- Update repository: Tumbleweed snapshots occasionally get an
+	     out-of-band update repo; harmless when empty. Served from
+	     the GWDG mirror, NOT download.opensuse.org, since the
+	     2026-12-21 installer fix pass: the snapshot history tree
+	     the installer pins core repos to does not carry update/
+	     at all for snapshot 20261215 (404), and the 20261219
+	     history update URL redirects https -> http, which zypper
+	     refuses ("Protocol http is disabled in redirect") — so
+	     with its own default snapshot the installer could not
+	     refresh repositories (Dec 20 VM test). The mirror serves
+	     the same repo over https; like Packman it stays rolling
+	     (pin_snapshot only rewrites download.opensuse.org URLs),
+	     which is safe here: the update repo is empty or carries
+	     only out-of-band fixes by design. -->
+	<repository type="rpm-md" alias="tumbleweed-update" imageinclude="true">
+		<source path="https://ftp.gwdg.de/pub/opensuse/update/tumbleweed/"/>
+	</repository>
+</image>

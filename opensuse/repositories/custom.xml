@@ -1,0 +1,74 @@
+<image>
+	<!-- Access OS custom repositories for the Tumbleweed edition
+	     (mirror of the Fedora tree's repositories/custom.xml).
+	     imageinclude=true keeps each repo on the installed system.
+
+	     Packman is the RPM Fusion analogue: the patent-encumbered
+	     codec stack openSUSE itself cannot ship lives there
+	     (legal brief §6). Essentials carries the full ffmpeg/VLC
+	     builds and the libaacs/x264/x265 set; Multimedia carries
+	     the GStreamer codec add-on packages. priority=90 (zypper:
+	     lower wins over the default 99) so Packman's builds are
+	     preferred over the codec-limited oss builds of the same
+	     packages — the standard Packman setup practice. -->
+	<repository type="rpm-md" alias="packman-essentials" priority="90" imageinclude="true">
+		<source path="https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed/Essentials/"/>
+	</repository>
+	<repository type="rpm-md" alias="packman-multimedia" priority="90" imageinclude="true">
+		<source path="https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed/Multimedia/"/>
+	</repository>
+	<!-- Cisco OpenH264: the same Cisco-hosted scheme Fedora uses
+	     (codecs built and signed by the project, binaries hosted
+	     by Cisco — legal brief §6). Carries the libopenh264-8
+	     binary package and mozilla-openh264. ("openh264" itself
+	     exists in this repo only as a source package, and its
+	     gstreamer-plugin-openh264 build is stale — see the media
+	     stack note in teams/desktop.xml.) -->
+	<repository type="rpm-md" alias="opensuse-openh264" imageinclude="true">
+		<source path="https://codecs.opensuse.org/openh264/openSUSE_Tumbleweed/"/>
+	</repository>
+	<!-- libdvdcss: the community libdvdcss repository (the
+	     opensuse-guide.org repo), the Tumbleweed counterpart of
+	     RPM Fusion's tainted repo on the Fedora build. NOTE: the
+	     same redistribution gray area the Fedora tree flags for
+	     libdvdcss in a publicly distributed ISO applies here —
+	     staged at Boo15mario's direction; revisit before the ISO
+	     is published. -->
+	<repository type="rpm-md" alias="libdvdcss" imageinclude="true">
+		<source path="http://opensuse-guide.org/repo/openSUSE_Tumbleweed/"/>
+	</repository>
+	<!-- Boo15mario's own packages (OBS): project
+	     home:Boo15mario:AccessOS is live, and access-os-branding
+	     is its first successfully built and published package.
+	     Enable each matching package in teams/desktop.xml only
+	     when that package actually builds in this project; the
+	     remaining own packages are still pending (see
+	     obs/PLAN.md for the priority order). -->
+	<repository type="rpm-md" alias="obs-boo15mario-access-os" imageinclude="true">
+		<source path="https://download.opensuse.org/repositories/home:/Boo15mario:/AccessOS/openSUSE_Tumbleweed/"/>
+	</repository>
+	<!-- Third-party vendor repos, same as the Fedora build: these
+	     RPM repositories are distro-agnostic (one RPM repo serves
+	     Fedora and openSUSE alike). Signing keys are verified at
+	     first build, as on the Fedora tree. -->
+	<repository type="rpm-md" alias="claude-code" imageinclude="true">
+		<source path="https://downloads.claude.ai/claude-code/rpm/stable">
+			<signing key="https://downloads.claude.ai/keys/claude-code.asc"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="google-chrome" imageinclude="true">
+		<source path="https://dl.google.com/linux/chrome/rpm/stable/$basearch">
+			<signing key="https://dl.google.com/linux/linux_signing_key.pub"/>
+		</source>
+	</repository>
+	<repository type="rpm-md" alias="vivaldi" imageinclude="true">
+		<source path="https://repo.vivaldi.com/archive/rpm/x86_64">
+			<signing key="https://repo.vivaldi.com/archive/linux_signing_key.pub"/>
+		</source>
+	</repository>
+	<!-- Tailscale: Tumbleweed's oss repo ships a tailscale package
+	     (verified in the repo metadata, see BUILD-NOTES.md), so —
+	     unlike the Fedora build — no vendor repo is needed here.
+	     The upstream repo (pkgs.tailscale.com/stable/opensuse/
+	     tumbleweed) is the fallback if the oss package ever lags. -->
+</image>

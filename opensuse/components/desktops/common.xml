@@ -1,0 +1,18 @@
+<image>
+	<profiles>
+		<profile name="DesktopCommon" description="Common desktop packages">
+			<requires profile="BaseCommon"/>
+			<requires profile="HardwareCommon"/>
+		</profile>
+	</profiles>
+	<!-- Mirror of the Fedora tree's components/desktops/common.xml.
+	     The Fedora comps collections it uses (fonts, multimedia,
+	     networkmanager-submodules, printing, guest-desktop-agents)
+	     are covered on openSUSE by the basic-desktop pattern plus
+	     the GNOME pattern in gnome.xml; there are no one-to-one
+	     namedCollection equivalents, so the pattern package is
+	     named explicitly. -->
+	<packages type="image" patternType="plusRecommended" profiles="DesktopCommon">
+		<package name="patterns-base-basic_desktop"/>
+	</packages>
+</image>
