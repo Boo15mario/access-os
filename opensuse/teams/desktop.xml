@@ -172,9 +172,11 @@
 		<package name="openSUSE-repos-Tumbleweed"/>
 		<!-- Access OS's own OBS-built packages from the same
 		     obs-boo15mario-access-os repository as branding above,
-		     enabled as each one publishes. access-os-plymouth-theme,
-		     piper-voice-en-us, muse-cli, blindpilot and codex-cli built
-		     and published 2026-12-22 and are enabled here.
+		     enabled as each one publishes. All seven own packages
+		     for this profile — access-os-branding (above),
+		     access-os-plymouth-theme, piper-voice-en-us, muse-cli,
+		     blindpilot, codex-cli and piper-tts — built and
+		     published 2026-12-22 and are enabled here.
 		     (access-os-arcade-config also publishes, but it belongs
 		     to the future Arcade profile, not this file — see the
 		     header comment.) -->
@@ -183,14 +185,14 @@
 		<package name="muse-cli"/>
 		<package name="blindpilot"/>
 		<package name="codex-cli"/>
-		<!-- NOT YET AVAILABLE for Tumbleweed — kept here, commented
-		     out, so the intent survives. piper-tts is the last
-		     unpublished one (the round-4 spec fix is staged in
-		     access-os-obs, awaiting the next upload);
-		     waydroid and the System76 set have no Tumbleweed package
-		     at all. See BUILD-NOTES.md §Gaps.
-		<package name="waydroid"/>
 		<package name="piper-tts"/>
+		<!-- NOT YET AVAILABLE for Tumbleweed — kept here, commented
+		     out, so the intent survives. waydroid and the System76
+		     set have no Tumbleweed package at all. (Every one of
+		     Access OS's own OBS packages is published and enabled
+		     above — piper-tts, the last holdout, joined them
+		     2026-12-22.) See BUILD-NOTES.md §Gaps.
+		<package name="waydroid"/>
 		<package name="system76-driver"/>
 		<package name="system76-power"/>
 		<package name="system76-firmware"/>
