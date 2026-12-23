@@ -94,6 +94,50 @@ Fix for the next build:
   which fails prepare with rsync code 23. config.sh writes them inside
   the image instead; the result in the image is identical.
 
+## Access OS branding 1.1 + Flathub/Extension Manager (added 2026-12-23)
+
+- access-os-branding 1.1 (own COPR package, bumped from 1.0) adds the
+  Access OS wallpaper set — Alek's dark wallpaper, its light twin,
+  Sound Rings, Braille Dots and Waveform — under
+  /usr/share/backgrounds/access-os/, with GNOME metadata at
+  /usr/share/gnome-background-properties/access-os.xml so the set
+  appears in the Background settings panel (the first metadata entry
+  pairs the light and dark originals; the other three are listed
+  individually). Same payload as the Tumbleweed edition's branding
+  1.1; the package license is corrected to MIT.
+- GDM theme (same package): /etc/dconf/db/gdm.d/00-access-os-gdm sets
+  org/gnome/desktop/background picture-uri and picture-uri-dark for
+  the gdm user to the Braille Dots wallpaper, so the login screen
+  wears the Braille artwork. A dconf system default was chosen over
+  patching gnome-shell's theme gresource because a gnome-shell
+  package update cannot revert it. The artwork is dark charcoal with
+  its bright dot band in the lower half, below the centered login
+  dialog, so the greeter's white clock and user list stay
+  high-contrast; the greeter accessibility menu and Orca are
+  untouched. The package's %posttrans runs `dconf update`, and
+  config.sh's own `dconf update` compiles the gdm database during
+  the image build as well.
+- Extension Manager from Flathub (Alek's direction, 2026-12-23):
+  teams/workstation.xml now names the flatpak package explicitly,
+  and config.sh installs /usr/libexec/access-os-flathub-setup plus
+  access-os-flathub-setup.service, an enabled first-boot oneshot
+  that adds the Flathub remote system-wide and installs
+  com.mattjakeman.ExtensionManager (Extension Manager by Matt
+  Jakeman, app ID verified on Flathub) as a system flatpak,
+  stamping /var/lib/access-os/flathub-setup.done on success and
+  retrying on later boots until it succeeds. First-boot rather than
+  image-time because the build chroot has no guaranteed network
+  path to Flathub, and an image-time ostree pull would freeze the
+  app and its GNOME platform runtime at build time.
+- COPR note: the fedora-45 builders are failing every build in
+  buildsrpm (libcap.so.2 bootstrap error) as of 2026-12-23, so
+  branding 1.1 was built locally (RPM + SRPM in
+  fedora-custom-image/local-repo11/, the Build 11 pattern) and its
+  COPR submission waits for the bootstrap fix. Packaging sources
+  are in Boo15mario/access-copr under access-os-branding/ (spec +
+  README with the source tarball's sha256; tarballs are not
+  committed there, per the repo's convention).
+
 ## Build 6 installer fixes (staged 2026-12-05, not yet built)
 
 Diagnosis of the two install defects proven on Dec 5, 2026 (v2 installed

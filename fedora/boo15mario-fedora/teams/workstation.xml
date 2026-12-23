@@ -52,6 +52,14 @@
 		     theme name access-os-boot, set as default in config.sh) -->
 		<package name="access-os-branding"/>
 		<package name="access-os-plymouth-theme"/>
+		<!-- Access OS (2026-12-23): flatpak itself, named explicitly so
+		     the first-boot Flathub + Extension Manager setup that
+		     config.sh installs (access-os-flathub-setup.service)
+		     cannot silently no-op on a missing flatpak runtime.
+		     Fedora's comps would normally pull flatpak in via GNOME
+		     Software; this tree's package list is explicit, so the
+		     dependency is stated here. -->
+		<package name="flatpak"/>
 		<!-- Access OS Arcade (Build 8, 2026-12-12): arcade packages —
 		     mame and retroarch from Fedora/RPM Fusion, and
 		     emulationstation-de + access-os-arcade-config from Boo15mario's

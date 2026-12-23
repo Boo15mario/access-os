@@ -843,6 +843,76 @@ mkdir -p /etc/systemd/system/multi-user.target.wants
 ln -sf /usr/lib/systemd/system/access-os-system76-detect.service \
 	/etc/systemd/system/multi-user.target.wants/access-os-system76-detect.service
 
+# Access OS Flathub + Extension Manager (2026-12-23): Alek wants
+# Extension Manager (com.mattjakeman.ExtensionManager, by Matt
+# Jakeman, on Flathub) installed by default, with the Flathub remote
+# enabled system-wide. This is deliberately a first-boot setup, not
+# an image-time flatpak install: the KIWI build chroot has no
+# guaranteed network path to Flathub, and an ostree pull in the
+# middle of the image build would freeze the app and its GNOME
+# platform runtime at build time. Instead config.sh ships a oneshot
+# service that runs once the installed system is online: it adds the
+# Flathub remote system-wide, installs the app as a system flatpak,
+# and stamps /var/lib/access-os/flathub-setup.done on success. The
+# stamp (and the unit's ConditionPathExists) makes later boots skip
+# it; a failed attempt (no network yet) leaves no stamp and is
+# retried on the next boot. The flatpak package itself is named in
+# teams/workstation.xml so the setup cannot no-op on a missing
+# runtime.
+mkdir -p /usr/libexec
+cat > /usr/libexec/access-os-flathub-setup <<-'EOF_FLATHUB_SETUP'
+#!/bin/bash
+# Access OS Flathub + Extension Manager first-boot setup (2026-12-23).
+# Runs as root via access-os-flathub-setup.service. Idempotent: a
+# successful run writes the stamp file and every later invocation
+# exits immediately; a failed install exits non-zero without the
+# stamp, so the service retries on the next boot.
+set -u
+stamp=/var/lib/access-os/flathub-setup.done
+app=com.mattjakeman.ExtensionManager
+if [ -e "$stamp" ]; then
+	exit 0
+fi
+if [ ! -x /usr/bin/flatpak ]; then
+	echo "access-os-flathub-setup: flatpak is not installed; nothing to do" >&2
+	exit 0
+fi
+flatpak remote-add --system --if-not-exists flathub \
+	https://dl.flathub.org/repo/flathub.flatpakrepo || exit 1
+flatpak install --system --noninteractive -y flathub "$app" || exit 1
+flatpak info --system "$app" >/dev/null 2>&1 || exit 1
+mkdir -p "$(dirname "$stamp")"
+touch "$stamp"
+echo "access-os-flathub-setup: Flathub enabled system-wide; $app installed"
+exit 0
+EOF_FLATHUB_SETUP
+chmod 755 /usr/libexec/access-os-flathub-setup
+cat > /usr/lib/systemd/system/access-os-flathub-setup.service <<-'EOF_FLATHUB_UNIT'
+[Unit]
+Description=Access OS first-boot Flathub and Extension Manager setup
+Documentation=file:/usr/libexec/access-os-flathub-setup
+Wants=network-online.target
+After=network-online.target nss-lookup.target
+ConditionPathExists=!/var/lib/access-os/flathub-setup.done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/access-os-flathub-setup
+RemainAfterExit=yes
+TimeoutStartSec=1200
+
+[Install]
+WantedBy=multi-user.target
+EOF_FLATHUB_UNIT
+chmod 644 /usr/lib/systemd/system/access-os-flathub-setup.service
+# Same belt-and-braces enable as the Waydroid and System76 units
+# above: systemctl in the KIWI chroot proved unreliable at enable
+# time, so the wants symlink is also created directly.
+systemctl enable access-os-flathub-setup.service || true
+mkdir -p /etc/systemd/system/multi-user.target.wants
+ln -sf /usr/lib/systemd/system/access-os-flathub-setup.service \
+	/etc/systemd/system/multi-user.target.wants/access-os-flathub-setup.service
+
 # Access OS Plymouth theme (2026-11-30): Boo15mario's own theme
 # (access-os-plymouth-theme package, theme name access-os-boot) as the
 # default boot theme. Written as the daemon config directly; the
