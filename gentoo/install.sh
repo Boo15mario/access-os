@@ -238,7 +238,7 @@ fi
 step locale-gen locale-gen
 eselect locale set en_US.UTF-8 2>&1 | tee -a "\$STATUS" || true
 
-step world-update emerge --getbinpkg --update --deep --newuse --with-bdeps=y --keep-going @world
+step world-update emerge --getbinpkg --update --deep --newuse --with-bdeps=y --keep-going --backtrack=100 @world
 step kernel-bootloader emerge --getbinpkg sys-kernel/gentoo-kernel-bin sys-kernel/dracut sys-boot/grub
 step access-os-set emerge --getbinpkg --keep-going @access-os
 
@@ -255,7 +255,11 @@ for atom in sys-apps/access-os-branding x11-themes/access-os-plymouth-theme \
 	fi
 done
 
-step create-user useradd -m -G wheel,audio,video,plugdev,cdrom,usb -s /bin/bash "$USERNAME"
+step create-user useradd -m -G wheel,audio,video -s /bin/bash "$USERNAME"
+# Optional groups differ between stage3 vintages; add what exists.
+for g in plugdev cdrom usb; do
+	getent group "\$g" >/dev/null 2>&1 && usermod -aG "\$g" "$USERNAME"
+done
 echo "$USERNAME:$PASSWORD" | chpasswd
 echo "root:$PASSWORD" | chpasswd
 mkdir -p /etc/sudoers.d
