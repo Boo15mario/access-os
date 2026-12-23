@@ -93,26 +93,33 @@ mkdir -p "$ROOTMNT/boot/efi"
 mount "$ESP" "$ROOTMNT/boot/efi"
 
 log "fetching stage3 list"
-STAGE3_REL="$(curl -fsSL "$STAGE3_LIST" | grep -v '^#' | awk 'NF {print $1; exit}')"
+# The latest-stage3-*.txt files are PGP-clearsigned and list the
+# tarball by bare filename under current-stage3-*/ (older ones used
+# a <timestamp>/ prefix) — grep the tarball path out, either shape.
+STAGE3_REL="$(curl -fsSL "$STAGE3_LIST" | grep -oE '([0-9TZ]+/)?stage3-amd64-desktop-systemd-[0-9TZ]+\.tar\.xz' | head -n 1)"
 [ -n "$STAGE3_REL" ] || die "could not parse stage3 list"
-STAGE3_FILE="$(basename "$STAGE3_REL")"
+STAGE3_FILE="$(basename -- "$STAGE3_REL")"
+# Big downloads go on the target disk, not the installer's root:
+# a stage3 is ~1G and an installer environment may be small.
+DLDIR="$ROOTMNT/.install-downloads"
+mkdir -p "$DLDIR"
 log "downloading $STAGE3_FILE"
-curl -fsSL -o "$WORKDIR/$STAGE3_FILE" "$STAGE3_BASE/$STAGE3_REL"
-curl -fsSL -o "$WORKDIR/$STAGE3_FILE.DIGESTS" "$STAGE3_BASE/$STAGE3_REL.DIGESTS"
-EXPECTED="$(awk -v f="$STAGE3_FILE" '$2 == f && length($1) == 128 {print $1; exit}' "$WORKDIR/$STAGE3_FILE.DIGESTS")"
+curl -fsSL -o "$DLDIR/$STAGE3_FILE" "$STAGE3_BASE/$STAGE3_REL"
+curl -fsSL -o "$DLDIR/$STAGE3_FILE.DIGESTS" "$STAGE3_BASE/$STAGE3_REL.DIGESTS"
+EXPECTED="$(awk -v f="$STAGE3_FILE" '$2 == f && length($1) == 128 {print $1; exit}' "$DLDIR/$STAGE3_FILE.DIGESTS")"
 [ -n "$EXPECTED" ] || die "no SHA512 for $STAGE3_FILE in DIGESTS"
-echo "$EXPECTED  $WORKDIR/$STAGE3_FILE" | sha512sum -c - >/dev/null \
+echo "$EXPECTED  $DLDIR/$STAGE3_FILE" | sha512sum -c - >/dev/null \
 	|| die "stage3 SHA512 mismatch"
 log "stage3 checksum verified"
 
 log "extracting stage3"
-tar xpf "$WORKDIR/$STAGE3_FILE" -C "$ROOTMNT" \
+tar xpf "$DLDIR/$STAGE3_FILE" -C "$ROOTMNT" \
 	--xattrs-include='*.*' --numeric-owner
 
 log "fetching ::gentoo snapshot"
-curl -fsSL -o "$WORKDIR/portage-latest.tar.xz" "$PORTAGE_SNAPSHOT"
+curl -fsSL -o "$DLDIR/portage-latest.tar.xz" "$PORTAGE_SNAPSHOT"
 mkdir -p "$ROOTMNT/var/db/repos/gentoo"
-tar -xJf "$WORKDIR/portage-latest.tar.xz" -C "$ROOTMNT/var/db/repos/gentoo" \
+tar -xJf "$DLDIR/portage-latest.tar.xz" -C "$ROOTMNT/var/db/repos/gentoo" \
 	--strip-components=1
 
 log "registering the access-os overlay"
@@ -289,6 +296,7 @@ INSTALL_RC="$(cat "$ROOTMNT/root/.access-os-install-rc" 2>/dev/null || echo 1)"
 
 # ---------------------------------------------------------------- phase C
 log "cleaning up mounts"
+rm -rf "$ROOTMNT/.install-downloads"
 umount -R "$ROOTMNT/dev" "$ROOTMNT/sys" 2>/dev/null
 umount "$ROOTMNT/proc" 2>/dev/null
 umount "$ROOTMNT/boot/efi" 2>/dev/null
