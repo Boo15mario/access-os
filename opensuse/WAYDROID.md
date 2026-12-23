@@ -44,23 +44,19 @@ Skip this step entirely if Secure Boot is off. To check, run:
 
 If it says "SecureBoot disabled", go to step 3.
 
-If Secure Boot is enabled, the minder driver is signed with an
-OBS project key (the signature on the driver reads "Emulators OBS
-Project" today; once the driver package moves into the Access OS
-project it will be the Access OS project key), and your firmware
-does not trust that key yet. You enroll it once.
+If Secure Boot is enabled, the minder driver is signed with the
+Access OS project key (the signature on the driver reads
+"home:Boo15mario OBS Project"), and your firmware does not trust
+that key yet. You enroll it once.
 
-One honest gap, stated plainly: the driver package does **not**
-currently include a copy of that certificate, so there is no key
-file waiting in `/etc/uefi/certs/` the way there is for openSUSE's
-own drivers. Until Access OS ships the certificate with the
-component, get it from the project's page on build.opensuse.org
-(the project's signing certificate), save it as a `.crt` file,
-and then:
+The driver package includes a copy of that certificate: step 1
+installed it at
 
-1. Import it (replace the file name with the one you saved):
+    /etc/uefi/certs/home-Boo15mario-AccessOS.crt
 
-       sudo mokutil --import <the-file>.crt
+1. Import it:
+
+       sudo mokutil --import /etc/uefi/certs/home-Boo15mario-AccessOS.crt
 
 2. Mokutil asks you to set a one-time password. Choose something
    short that you can type once at the next boot; you will not
@@ -81,11 +77,12 @@ and then:
    - "Reboot"
 
 That is the whole enrollment. You never have to do it again for
-this key, including after kernel updates. If you cannot get the
-certificate file, leave Secure Boot's step for later — Waydroid
-will not load its driver with Secure Boot on until the key is
-enrolled, but the rest of the setup can be done first and this
-step finished whenever the certificate is at hand.
+this key, including after kernel updates. If you would rather do
+this step later, that is fine — Waydroid will not load its
+driver with Secure Boot on until the key is enrolled, but the
+rest of the setup can be done first and this step finished
+whenever you are ready; the certificate file stays in
+`/etc/uefi/certs/`.
 
 ## Step 3 — Reboot
 
