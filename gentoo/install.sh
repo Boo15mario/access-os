@@ -270,6 +270,13 @@ step enable-gdm systemctl enable gdm.service
 step enable-networkmanager systemctl enable NetworkManager.service
 step default-target systemctl set-default graphical.target
 
+# Current systemd ships no systemd-machine-id-setup.service, so an
+# absent /etc/machine-id is never created at boot -- and
+# accounts-daemon aborts on startup without one, which crash-loops
+# GDM (it cannot contact org.freedesktop.Accounts). Generate the
+# machine-id here, at install time, like other installers do.
+step machine-id systemd-machine-id-setup
+
 if [ -f /usr/share/access-os-branding/identity/os-release ]; then
 	cp /usr/share/access-os-branding/identity/os-release /usr/lib/os-release
 	cp /usr/share/access-os-branding/identity/issue /etc/issue
