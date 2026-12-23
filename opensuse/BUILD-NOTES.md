@@ -612,19 +612,20 @@ print-the-whole-plan-and-command-list step).
 
 ## Open items
 
-1. **OBS project — live; five of seven own packages publish.**
+1. **OBS project — live; six of seven own packages publish.**
    Project `home:Boo15mario:AccessOS` exists, its repository is
    wired into this tree, and access-os-branding is built and
    enabled. As of 2026-12-22, access-os-plymouth-theme,
-   piper-voice-en-us, blindpilot, muse-cli and
-   access-os-arcade-config also build and publish; the four
-   Desktop ones are enabled in teams/desktop.xml
-   (access-os-arcade-config's image entry belongs to the
-   future Arcade profile — item 6). Still unpublished:
-   piper-tts (1.4.2-3 fixes the platlib %files paths and the
-   espeak-ng data missing from the wheel) and codex-cli
-   (0.179.0-2 adds a path-scoped rpmlintrc for the bundled
-   binaries' rpmlint error classes) — both fixed in
+   piper-voice-en-us, blindpilot, muse-cli,
+   access-os-arcade-config and codex-cli also build and
+   publish; the five Desktop ones are enabled in
+   teams/desktop.xml (access-os-arcade-config's image entry
+   belongs to the future Arcade profile — item 6). Still
+   unpublished: piper-tts alone — 1.4.2-4 replaces the
+   interpreter-queried platlib in %files (which resolved to a
+   /usr/local-prefixed path in the OBS build environment)
+   with rpm's %{_libdir} plus a Python-version glob, matching
+   where pip actually installs on Tumbleweed; the fix is in
    access-os-obs, awaiting the next OBS upload. (Waydroid and
    the System76 set are separate later phases — items 3
    and 4.)
