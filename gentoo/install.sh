@@ -238,9 +238,9 @@ fi
 step locale-gen locale-gen
 eselect locale set en_US.UTF-8 2>&1 | tee -a "\$STATUS" || true
 
-step world-update emerge --getbinpkg --update --deep --newuse --with-bdeps=y --keep-going --backtrack=100 @world
+step world-update emerge --getbinpkg --update --deep --newuse --with-bdeps=y --keep-going --backtrack=100 --autounmask-write --autounmask-continue @world
 step kernel-bootloader emerge --getbinpkg sys-kernel/gentoo-kernel-bin sys-kernel/dracut sys-boot/grub
-step access-os-set emerge --getbinpkg --keep-going @access-os
+step access-os-set emerge --getbinpkg --keep-going --autounmask-write --autounmask-continue @access-os
 
 note "=== overlay package merge check"
 for atom in sys-apps/access-os-branding x11-themes/access-os-plymouth-theme \
