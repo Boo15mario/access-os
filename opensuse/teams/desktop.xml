@@ -186,20 +186,18 @@
 		<package name="blindpilot"/>
 		<package name="codex-cli"/>
 		<package name="piper-tts"/>
-		<!-- NOT YET AVAILABLE for Tumbleweed — kept here, commented
-		     out, so the intent survives. waydroid and the System76
-		     set have no Tumbleweed package at all. (Every one of
-		     Access OS's own OBS packages is published and enabled
-		     above — piper-tts, the last holdout, joined them
-		     2026-12-22.) See BUILD-NOTES.md §Gaps.
+		<!-- The System76 set is published on OBS and enabled
+		     below (2026-12-23). waydroid stays commented out for
+		     now, so the intent survives — see BUILD-NOTES.md
+		     §Gaps.
 		<package name="waydroid"/>
+		-->
 		<package name="system76-driver"/>
 		<package name="system76-power"/>
 		<package name="system76-firmware"/>
 		<package name="firmware-manager"/>
 		<package name="system76-acpi-dkms"/>
 		<package name="system76-io-dkms"/>
-		-->
 		<!-- Branding compliance: the GNOME pattern and friends would
 		     otherwise pull the openSUSE branding packages in
 		     alongside the -upstream replacements (the counterpart of
