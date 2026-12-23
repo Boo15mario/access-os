@@ -355,6 +355,23 @@ class StepTests(unittest.TestCase):
         self.assertIn("||", joined)
         self.assertIn("umount -R -l", joined)
 
+    def test_customize_creates_wheel_group_before_useradd(self):
+        # The installer's sudo design needs the wheel group, but
+        # current Tumbleweed only creates it via the
+        # system-group-wheel package, which is not in the package
+        # set (Dec 23 VM re-proof: useradd died on the missing
+        # group).  The chroot script must create the group when
+        # absent, before useradd runs.
+        from access_os_installer.customize import customize_script
+        machine = load_fake_machine(
+            os.path.join(HERE, "fake-disks.json"))
+        plan = build_plan(machine, "vdb", "vdc", fake_definition(),
+                          "20261215", Settings(username="boo"))
+        script = customize_script(plan)
+        self.assertIn("groupadd --system wheel", script)
+        self.assertLess(script.index("groupadd --system wheel"),
+                        script.index("useradd"))
+
     def test_failure_message_does_not_claim_a_mount(self):
         # Steps that fail before anything is mounted must not be
         # reported as "left mounted".

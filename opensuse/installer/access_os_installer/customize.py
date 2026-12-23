@@ -123,6 +123,14 @@ def customize_script(plan, config_sh_path: str = None) -> str:
         "ln -sf /usr/share/zoneinfo/%s /etc/localtime" % s.timezone,
         "printf 'LANG=%s\\n' > /etc/locale.conf" % s.locale,
         "printf 'KEYMAP=%s\\n' > /etc/vconsole.conf" % s.keytable,
+        # The installer's sudo design puts the user in wheel, but
+        # current Tumbleweed only creates that group when the
+        # system-group-wheel package is installed, and it is not
+        # in this package set — useradd -G wheel died on exactly
+        # that in the Dec 23 VM re-proof.  Create the group when
+        # it is absent instead of depending on the set having it.
+        "getent group wheel >/dev/null 2>&1 || "
+        "groupadd --system wheel",
         "id '%s' >/dev/null 2>&1 || useradd -m -G wheel '%s'"
         % (s.username, s.username),
         "printf '%%s:%%s\\n' '%s' \"$ACCESSOS_USER_PASSWORD\" | "
