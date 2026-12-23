@@ -102,7 +102,7 @@ it can enter the image. "In tree" = present in
 | orca | orca | same | yes |
 | generic-logos | *-branding-upstream set (see §Branding) | renamed (mechanism) | yes |
 | generic-release | openSUSE-release stays; the access-os-branding package owns /usr/lib/os-release (since its 1.1; config.sh wrote it until 2026-12-21) | renamed (mechanism) | n/a |
-| waydroid | — | **OBS** (not in Tumbleweed at all) | no (commented) |
+| waydroid | — | **OBS** (not in Tumbleweed at all; packaged + staged 2026-12-22 with its gbinder chain — open item 3) | no (commented) |
 | access-os-branding | access-os-branding (OBS project home:Boo15mario:AccessOS) | **OBS — built and wired in 2026-12-21** | yes |
 | access-os-plymouth-theme | — | **OBS** (own package; config.sh selects the theme only if present) | no (commented) |
 | python3-piper-tts | — | **OBS** (no Piper TTS in Tumbleweed; oss `piper` is the gaming-mouse UI — verified from its package summary) | no (commented as piper-tts) |
@@ -163,14 +163,18 @@ treat as an OBS build item). The DMI detector script + unit ARE
 ported in config.sh, with an early-exit guard so they stay inert
 until the packages land.
 
+**Staged 2026-12-22:** all six are now packaged for OBS (open
+item 4), and their absence from Tumbleweed was re-verified the
+same day against openSUSE:Factory and the oss binary metadata.
+
 | Fedora | Tumbleweed | Result |
 |---|---|---|
 | system76-driver | — | **OBS** |
 | system76-power | — | **OBS** |
 | system76-firmware | — | **OBS** |
 | firmware-manager | — | **OBS** |
-| system76-acpi-dkms | — | **OBS** (openSUSE would more likely carry this as a KMP than a dkms package — build-time decision) |
-| system76-io-dkms | — | **OBS** (same KMP note) |
+| system76-acpi-dkms | — | **OBS** (KMP-vs-dkms decision resolved 2026-12-22: DKMS — see open item 4) |
+| system76-io-dkms | — | **OBS** (same decision) |
 
 ### Utilities (Fedora, 2026-12-18 staging)
 
@@ -237,7 +241,10 @@ access-os-branding, access-os-plymouth-theme, access-os-arcade-config,
 piper-voice-en-us, muse-cli, codex-cli, blindpilot; Piper TTS
 itself; the six System76 packages). That was the stage-1 count:
 the access-os-branding gap has since closed (see §Branding);
-the other 14 remain open.
+the other 14 remain open. **Update 2026-12-22:** the waydroid
+gap and the six System76 gaps are now packaged and staged for
+OBS (open items 3 and 4); they close when the uploads build
+and the image entries are uncommented.
 
 ## Branding
 
@@ -632,10 +639,50 @@ print-the-whole-plan-and-command-list step).
 2. **Piper TTS** packaging for Tumbleweed (upstream piper1-gpl;
    Fedora's python3-piper-tts spec is the starting point) — until
    then Orca falls back to espeak-ng, which is in the image.
-3. **Waydroid** — no Tumbleweed package; OBS build or drop the
-   feature for this edition.
-4. **System76 set** — OBS builds (KMP vs dkms decision for the two
-   kernel modules); detector already staged and guarded.
+3. **Waydroid** — **packaged and staged 2026-12-22** (OBS upload
+   still to do): waydroid 1.6.3 plus the binder chain it needs —
+   libglibutil 1.0.83, libgbinder 1.1.57, python3-gbinder 1.1.1 —
+   all four staged in Boo15mario/access-os-obs with packaging
+   records, none of them in Tumbleweed (re-verified 2026-12-22
+   against openSUSE:Factory and the oss binary metadata;
+   everything else waydroid needs — lxc, python314-gobject,
+   python314-dbus-python, typelib-1_0-Gtk-3_0, polkit,
+   iptables — is in Tumbleweed). Remaining: the signed-in OBS
+   upload, the first builds (build order libglibutil ->
+   libgbinder -> python3-gbinder -> waydroid), then
+   uncommenting waydroid in teams/desktop.xml. Two standing
+   caveats, recorded in the waydroid package README: (a) the
+   Android system/vendor images are NOT packaged — `waydroid
+   init` downloads them on first run, which is this edition's
+   first-run step for the feature; (b) the stock Tumbleweed
+   kernel-default does not build the Android binder driver
+   (CONFIG_ANDROID unset, no CONFIG_ANDROID_BINDER_IPC in the
+   x86_64 default config — checked 2026-12-22 in
+   openSUSE/kernel-source), so the container cannot start on
+   the stock kernel; a binder-capable kernel is the user's to
+   provide, and solving that in the image is a separate
+   decision, not part of the packaging.
+4. **System76 set** — **all six packaged and staged 2026-12-22**
+   (OBS upload still to do): system76-driver 24.04.23,
+   system76-power 1.2.8, system76-firmware 1.0.79 (plus its
+   daemon subpackage), firmware-manager 0.1.5,
+   system76-acpi-dkms 1.0.2, system76-io-dkms 1.0.4, staged in
+   Boo15mario/access-os-obs with packaging records; none exists
+   in Tumbleweed (re-verified 2026-12-22 as in item 3). The
+   KMP-vs-dkms decision went to **DKMS** for both kernel
+   modules: upstream's own packaging is DKMS (both repos ship
+   the dkms.conf templates the packages install), the Fedora
+   COPR set this mirrors is DKMS, and a KMP would need a
+   rebuild for every Tumbleweed kernel — the reasoning and the
+   Secure Boot caveat are recorded in the system76-acpi-dkms
+   package README. The three Rust packages (system76-power,
+   system76-firmware, firmware-manager) vendor their crates
+   via an OBS cargo_vendor _service, with locally generated
+   vendor tarballs (sha256 in the package READMEs) as the
+   fallback. Remaining: the signed-in OBS upload, the first
+   builds, then uncommenting the six in teams/desktop.xml —
+   the config.sh DMI detector is already staged and guarded,
+   and goes live on its own once the packages land.
 5. **Installer** — decided 2026-12-20: custom CLI installer,
    staged in `installer/` (§Installer). Remaining: first real
    install in a VM, then shipping it on the ISO (root overlay
