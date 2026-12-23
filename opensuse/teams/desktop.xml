@@ -4,6 +4,15 @@
 			<requires profile="GNOME-Desktop"/>
 			<requires profile="LiveInstall"/>
 		</profile>
+		<!-- Optional component (2026-12-23, Waydroid route (d)):
+		     this profile is NOT required by Desktop-Live and is
+		     never part of the default install. It names the
+		     Waydroid package set below so the opt-in is recorded
+		     in the tree; users enable Waydroid after install by
+		     following opensuse/WAYDROID.md — the packages install
+		     from the obs-boo15mario-access-os repository, which
+		     installed systems already carry. -->
+		<profile name="Waydroid" description="Optional component: Waydroid Android container (opt-in, NOT in the default install)"/>
 	</profiles>
 	<!-- This file is the Tumbleweed mirror of the Fedora tree's
 	     teams/workstation.xml: Boo15mario's additions on top of the
@@ -243,6 +252,32 @@
 		<ignore name="wallpaper-branding-openSUSE"/>
 		<ignore name="systemd-presets-branding-openSUSE"/>
 		<ignore name="hicolor-icon-theme-branding-openSUSE"/>
+	</packages>
+	<packages type="image" profiles="Waydroid">
+		<!-- ===== Optional Waydroid component (2026-12-23) =====
+		     Delimited opt-in block: nothing outside this section
+		     and the Waydroid profile definition above belongs to
+		     it, and Desktop-Live does not select it, so the
+		     default image and the CLI installer's Desktop-Live
+		     package set are unchanged. This supersedes the
+		     commented-out waydroid entry in the System76 block
+		     above. Route (d) — see WAYDROID.md in this tree and
+		     WAYDROID-REQUIREMENTS.md in the staging tree:
+		     waydroid 1.6.3 and its gbinder stack are Access OS's
+		     own OBS packages (home:Boo15mario:AccessOS, published
+		     2026-12-22/23); minder-kmp is the prebuilt Binder
+		     driver (clean-room minder driver from
+		     Emulators:Waydroid, staged for branching into
+		     home:Boo15mario:AccessOS — access-os-obs repo,
+		     minder-kmp/). Its base package pulls the flavor
+		     subpackage (minder-kmp-default / -longterm) that
+		     matches the installed kernel. KMP lag caveat: after
+		     a kernel update the matching KMP build can lag by
+		     days; Tumbleweed's multiversion kernels keep the
+		     previous kernel (and its KMP) bootable meanwhile.
+		     WAYDROID.md documents this for users. -->
+		<package name="waydroid"/>
+		<package name="minder-kmp"/>
 	</packages>
 	<packages type="image" profiles="GNOME-Desktop">
 		<!-- Access OS GNOME apps (2026-12-18 on Fedora): the GNOME
