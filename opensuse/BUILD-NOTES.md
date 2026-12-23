@@ -565,6 +565,36 @@ Agama audit. The audit's ADOPT list still stands as design
 input (its live plan-preview idea is this installer's
 print-the-whole-plan-and-command-list step).
 
+**No-LVM layout (2026-12-23, Boo15mario's direction):** the
+storage semantics above are superseded for new installs. The
+installer no longer builds LVM: the system disk gets a boot
+partition (512 MiB ESP or 8 MiB BIOS boot), a swap partition
+(RAM size clamped to 2–8 GiB) and an XFS root partition with
+the rest of the disk; a second disk selected for /home gets
+one whole-disk XFS partition; single-disk installs keep /home
+inside /. The pinned-/home loud-refusal rule, the snapshot
+floor and the typed disk-name confirmation are unchanged, and
+the first step on each target disk still removes old VGs, so
+re-running over a pre-change LVM install works. Commits
+be88d36 (layout + tests + README) and ca43596 (wheel-group
+fix the re-proof exposed: current Tumbleweed creates `wheel`
+only via the system-group-wheel package, which is not in the
+package set, so the chroot customize script now creates the
+group when absent). 29 unit tests pass. VM re-proof on
+hermes-boo (Tumbleweed Live snapshot 20261219, UEFI, tree at
+ffbfa94): two-disk (40 + 30 GiB) and single-disk (40 GiB)
+installs both completed all 42 steps unattended, exit 0;
+lsblk/blkid/fstab confirm the plain-partition layout with no
+LVM anywhere (`pvs`/`vgs`/`lvs` empty, /dev/mapper holds only
+`control`), and both installed systems booted from their own
+disks to the GDM greeter (guest-agent fsinfo: two-disk
+/ = XFS on /dev/vda3, /home = XFS on /dev/vdb1; single-disk
+/ = XFS on /dev/vda3, no /home mount). One earlier attempt
+aborted at the package step while the OBS repo was
+mid-republish (firmware-manager-notify missing from the
+medium); re-run against the settled repo passed. Full
+record: installer/README-INSTALLER.md §Verification.
+
 ## Validation
 
 - `config.sh`: `bash -n` clean.

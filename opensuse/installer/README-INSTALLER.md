@@ -238,6 +238,30 @@ LVM-based install from a target disk)
   from its own disk to the GDM login screen with /home
   mounted from the second disk's homevg. Full record:
   BUILD-NOTES.md §Installer.
+* **No-LVM layout, VM-proven (2026-12-23)**: the layout above
+  replaced XFS-on-LVM with plain GPT partitions (commits
+  be88d36 and ca43596 — the second fixes a step-41 failure the
+  first re-proof run found: current Tumbleweed only creates
+  the `wheel` group via the system-group-wheel package, which
+  is not in the package set, so the chroot now creates the
+  group when absent). 29 unit tests pass. Both layouts were
+  then installed unattended in the hermes-boo VM (same
+  Tumbleweed Live snapshot 20261219, UEFI, tree at ffbfa94):
+  a two-disk install (40 GiB + 30 GiB) completed all 42 steps,
+  exit 0 — lsblk/blkid show vda1 vfat ESP, vda2 swap, vda3 XFS
+  root, vdb1 XFS home; `pvs`/`vgs`/`lvs` are empty and
+  /dev/mapper holds only `control`; the fstab references those
+  partitions by UUID; and the installed system booted from its
+  own disk to the GDM greeter (guest agent: / = XFS on
+  /dev/vda3, /home = XFS on /dev/vdb1). A single-disk install
+  (one 40 GiB disk) likewise completed all steps, exit 0 —
+  fstab has no /home entry, /home is a directory in /, and it
+  booted to the GDM greeter with / = XFS on /dev/vda3. One
+  earlier attempt at this re-proof aborted at the package
+  step because the OBS repo was mid-republish
+  (firmware-manager-notify missing from the medium); the tree
+  was unchanged and the re-run against the settled repo
+  passed.
 
 Not yet proven: a real install on physical hardware (the VM
 test is UEFI/KVM; Secure Boot on real firmware and the
