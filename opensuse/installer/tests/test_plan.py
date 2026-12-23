@@ -21,9 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(
 from access_os_installer.disks import load_fake_machine
 from access_os_installer.kiwi import (ImageDefinition, Repo,
                                       pin_snapshot, validate_snapshot)
-from access_os_installer.plan import (HOME_VG, ROOT_VG, PlanError,
-                                      Settings, build_plan,
-                                      render_plan)
+from access_os_installer.plan import (PlanError, Settings,
+                                      build_plan, render_plan)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -55,22 +54,32 @@ class PlanTests(unittest.TestCase):
 
     def test_pinned_home_layout(self):
         plan = self.plan()
-        # rootvg only on the system disk, homevg only on the home disk
-        self.assertTrue(plan.vgs[ROOT_VG].startswith("/dev/vdb"))
-        self.assertTrue(plan.vgs[HOME_VG].startswith("/dev/vdc"))
-        home = plan.lv("/home")
-        self.assertEqual(home.vg, HOME_VG)
+        # Plain partitions, no LVM: boot, swap and root on the
+        # system disk; one whole-disk home partition on the
+        # second disk.
+        boot = plan.esp_partition()
+        self.assertEqual(boot.device, "/dev/vdb1")
+        swap = plan.swap_partition()
+        self.assertEqual(swap.device, "/dev/vdb2")
+        self.assertEqual(swap.fs, "swap")
+        root = plan.part_for("/")
+        self.assertEqual(root.device, "/dev/vdb3")
+        self.assertEqual(root.fs, "xfs")
+        self.assertIsNone(root.size)        # rest of the disk
+        home = plan.part_for("/home")
+        self.assertEqual(home.device, "/dev/vdc1")
         self.assertEqual(home.fs, "xfs")
-        self.assertEqual(plan.lv("/").vg, ROOT_VG)
-        self.assertEqual(plan.lv("/").fs, "xfs")
+        self.assertIsNone(home.size)        # whole home disk
+        for part in plan.partitions:
+            self.assertNotIn("mapper", part.device)
 
     def test_pinned_home_is_in_fstab(self):
         plan = self.plan()
         lines = plan.fstab_lines()
-        self.assertTrue(any("/home" in line and "xfs" in line
+        self.assertTrue(any(line.startswith("/dev/vdc1 /home xfs")
                             for line in lines))
-        self.assertTrue(any(line.endswith("/ xfs defaults 0 1")
-                            or " / xfs " in line for line in lines))
+        self.assertTrue(any(line.startswith("/dev/vdb3 / xfs")
+                            for line in lines))
 
     def test_live_disk_refused_as_system(self):
         with self.assertRaises(PlanError):
@@ -94,17 +103,24 @@ class PlanTests(unittest.TestCase):
 
     def test_single_disk_layout(self):
         plan = self.plan(home=None)
-        self.assertNotIn(HOME_VG, plan.vgs)
-        home = plan.lv("/home")
-        self.assertEqual(home.vg, ROOT_VG)
-        self.assertEqual(home.fs, "xfs")
-        self.assertIsNotNone(home.size)
+        # No home partition at all: /home lives inside /.
+        self.assertIsNone(plan.part_for("/home"))
+        self.assertIsNone(plan.home_disk)
+        disks = {part.disk.name for part in plan.partitions}
+        self.assertEqual(disks, {"vdb"})
+        root = plan.part_for("/")
+        self.assertEqual(root.fs, "xfs")
+        self.assertIsNone(root.size)        # rest of the disk
+        lines = plan.fstab_lines()
+        self.assertFalse(any(" /home " in line for line in lines))
 
     def test_render_mentions_everything(self):
         text = render_plan(self.plan())
-        for needle in ("/dev/vdb", "/dev/vdc", "rootvg", "homevg",
+        for needle in ("/dev/vdb", "/dev/vdc",
                        "/home", "xfs", "20261215"):
             self.assertIn(needle, text)
+        self.assertNotIn("rootvg", text)
+        self.assertNotIn("homevg", text)
 
 
 class SnapshotTests(unittest.TestCase):
@@ -211,7 +227,8 @@ class TreeParseTests(unittest.TestCase):
 
 class StepTests(unittest.TestCase):
     """The step list built from a plan — the Dec 21 fix pass for
-    the defects the Dec 20 VM install test found."""
+    the defects the Dec 20 VM install test found, plus the
+    Dec 23 no-LVM layout (plain partitions, XFS filesystems)."""
 
     def setUp(self):
         from access_os_installer.execute import steps_for_plan
@@ -235,7 +252,7 @@ class StepTests(unittest.TestCase):
     def test_old_vgs_removed_before_partitioning(self):
         # Re-running over a disk that already carries an install
         # must work: VGs on each target disk are removed (and
-        # signatures wiped) before sgdisk and pvcreate.
+        # signatures wiped) before sgdisk repartitions it.
         for disk in ("/dev/vdb", "/dev/vdc"):
             cleanup = self.index_of("Remove any old volume groups "
                                     "on %s" % disk)
@@ -246,12 +263,46 @@ class StepTests(unittest.TestCase):
             self.assertIn("wipefs", script)
             self.assertIn(disk, script)
 
-    def test_pv_signatures_wiped_before_pvcreate(self):
-        for pv in ("/dev/vdb2", "/dev/vdc1"):
-            wipe = self.index_of("Wipe leftover signatures on %s"
-                                 % pv)
-            create = self.index_of("Create physical volume %s" % pv)
-            self.assertLess(wipe, create)
+    def test_no_lvm_steps_anywhere(self):
+        # The layout is plain partitions (2026-12-23): no step may
+        # create physical volumes, volume groups or logical
+        # volumes.  (The per-disk cleanup step still *removes* old
+        # VGs a previous install left behind; that is its job.)
+        for step in self.steps:
+            argv = " ".join(step.argv or [])
+            for tool in ("pvcreate", "vgcreate", "lvcreate"):
+                self.assertNotIn(tool, argv, step.title)
+
+    def test_filesystems_made_on_partitions(self):
+        root_mkfs = self.index_of("Make XFS filesystem on "
+                                  "/dev/vdb3", in_argv=False)
+        home_mkfs = self.index_of("Make XFS filesystem on "
+                                  "/dev/vdc1", in_argv=False)
+        self.assertIn("mkfs.xfs", " ".join(self.steps[root_mkfs].argv))
+        self.assertIn("mkfs.xfs", " ".join(self.steps[home_mkfs].argv))
+        swap = self.index_of("Make swap area on /dev/vdb2",
+                             in_argv=False)
+        self.assertIn("mkswap", " ".join(self.steps[swap].argv))
+
+    def test_mounts_use_partitions(self):
+        root_mount = self.index_of("Mount the new root filesystem")
+        self.assertEqual(self.steps[root_mount].argv,
+                         ["mount", "/dev/vdb3", "/mnt/accessos"])
+        home_mount = self.index_of("Mount the new /home filesystem")
+        self.assertEqual(self.steps[home_mount].argv,
+                         ["mount", "/dev/vdc1",
+                          "/mnt/accessos/home"])
+
+    def test_single_disk_has_no_home_mount_step(self):
+        from access_os_installer.execute import steps_for_plan
+        machine = load_fake_machine(
+            os.path.join(HERE, "fake-disks.json"))
+        plan = build_plan(machine, "vdb", None, fake_definition(),
+                          "20261215", Settings(username="boo"))
+        steps = steps_for_plan(plan)
+        titles = [step.title for step in steps]
+        self.assertNotIn("Mount the new /home filesystem", titles)
+        self.assertIn("Mount the new root filesystem", titles)
 
     def test_target_directory_created_before_mount(self):
         mkdir = self.index_of("Create the target directory")

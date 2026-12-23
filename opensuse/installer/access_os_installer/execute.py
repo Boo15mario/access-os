@@ -59,27 +59,24 @@ def _sgdisk_args(plan: Plan, disk) -> list:
     return argv
 
 
-def _lvcreate(vg: str, name: str, size) -> list:
-    if size is None:
-        return ["lvcreate", "-y", "-l", "100%FREE", "-n", name, vg]
-    return ["lvcreate", "-y", "-L", "%dB" % size, "-n", name, vg]
-
-
 def _lvm_cleanup_argv(disk) -> list:
     """Shell that removes any volume groups living on ``disk`` and
     wipes leftover signatures from the disk and its partitions.
 
-    sgdisk --zap-all clears the partition table but not the LVM
-    metadata inside old partitions, and an old VG stays active in
-    the kernel until it is removed — so re-running the installer
-    over a disk that already carries an install failed at pvcreate
-    ("Can't initialize physical volume ... of volume group ...
-    without -ff"; Dec 20 VM test).  This step runs first, once per
-    target disk, and is deliberately best-effort: every command may
-    fail (a blank disk has nothing to clean) and the script always
-    exits 0.  It touches only the named disk and the VGs whose PVs
-    sit on it — and it is only ever built for disks the plan has
-    already refused to share with the running system.
+    The layout this installer builds has no LVM in it (plain GPT
+    partitions since 2026-12-23), but a target disk can still
+    carry an *old* install — including one of this installer's
+    own pre-2026-12-23 LVM layouts.  sgdisk --zap-all clears the
+    partition table but not the LVM metadata inside old
+    partitions, and an old VG stays active in the kernel until it
+    is removed, which blocks repartitioning and leaves stale
+    devices behind (the Dec 20 VM test failed exactly there, at
+    pvcreate).  This step runs first, once per target disk, and
+    is deliberately best-effort: every command may fail (a blank
+    disk has nothing to clean) and the script always exits 0.  It
+    touches only the named disk and the VGs whose PVs sit on it —
+    and it is only ever built for disks the plan has already
+    refused to share with the running system.
     """
     script = "\n".join([
         "disk=%s" % disk.path,
@@ -121,41 +118,33 @@ def steps_for_plan(plan: Plan, target: str = DEFAULT_TARGET,
     add(Step("Wait for the new partitions to settle",
              argv=["udevadm", "settle"], optional=True))
 
-    for vg, pv in plan.vgs.items():
-        add(Step("Wipe leftover signatures on %s" % pv,
-                 argv=["wipefs", "-a", pv]))
-        add(Step("Create physical volume %s" % pv,
-                 argv=["pvcreate", "-y", pv]))
-        add(Step("Create volume group %s" % vg,
-                 argv=["vgcreate", vg, pv]))
-    for lv in plan.lvs:
-        add(Step("Create logical volume %s/%s" % (lv.vg, lv.name),
-                 argv=_lvcreate(lv.vg, lv.name, lv.size)))
-    for lv in plan.lvs:
-        if lv.fs == "xfs":
-            add(Step("Make XFS filesystem on %s" % lv.device,
-                     argv=["mkfs.xfs", "-f", "-L", lv.name, lv.device]))
-        elif lv.fs == "swap":
-            add(Step("Make swap area on %s" % lv.device,
-                     argv=["mkswap", "-L", "swap", lv.device]))
+    for part in plan.partitions:
+        if part.fs == "xfs":
+            add(Step("Make XFS filesystem on %s" % part.device,
+                     argv=["mkfs.xfs", "-f", "-L", part.label,
+                           part.device]))
+        elif part.fs == "swap":
+            add(Step("Make swap area on %s" % part.device,
+                     argv=["mkswap", "-L", "swap", part.device]))
     esp = plan.esp_partition()
     if esp is not None:
         add(Step("Make EFI system partition filesystem",
                  argv=["mkfs.vfat", "-F", "32", "-n", "EFI", esp.device]))
 
-    root_lv = plan.lv("/")
-    home_lv = plan.lv("/home")
+    root_part = plan.part_for("/")
+    home_part = plan.part_for("/home")
     add(Step("Create the target directory %s" % target,
              argv=["mkdir", "-p", target]))
     add(Step("Mount the new root filesystem",
-             argv=["mount", root_lv.device, target]))
+             argv=["mount", root_part.device, target]))
     add(Step("Create mount points in the new system",
              argv=["mkdir", "-p",
                    os.path.join(target, "home"),
                    os.path.join(target, "boot/efi")]))
-    add(Step("Mount the new /home filesystem",
-             argv=["mount", home_lv.device,
-                   os.path.join(target, "home")]))
+    if home_part is not None:
+        add(Step("Mount the new /home filesystem",
+                 argv=["mount", home_part.device,
+                       os.path.join(target, "home")]))
     if esp is not None:
         add(Step("Mount the EFI system partition",
                  argv=["mount", esp.device,
@@ -274,7 +263,8 @@ def render_steps(steps: list) -> str:
 
 
 def _uuids_for(plan: Plan) -> dict:
-    devices = [lv.device for lv in plan.lvs]
+    devices = [part.device for part in plan.partitions
+               if part.fs is not None]
     esp = plan.esp_partition()
     if esp is not None:
         devices.append(esp.device)

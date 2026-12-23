@@ -42,8 +42,9 @@ system the way the tree defines it:
    falls back to a JSON snapshot of the same data
    (`access_os_installer/data/image-definition.json`, regenerated
    by `tools/dump_data.py`).
-2. It partitions the target, builds the LVM layout, mounts the new
-   root, and installs the package set with `zypper --root`.
+2. It partitions the target (plain GPT partitions, XFS
+   filesystems — no LVM), mounts the new root, and installs the
+   package set with `zypper --root`.
 3. It writes /etc/fstab, runs the tree's own `config.sh` in a
    chroot (with the KIWI variables stubbed, so the installed
    system gets exactly the live image's Access OS layer), creates
@@ -114,8 +115,8 @@ tests; it forces dry-run and can never install.
 4. Hostname, user name, timezone. Defaults are printed as part of
    the question and apply only to these settings, only when you
    press Enter.
-5. The full plan is printed: partitions, volume groups, logical
-   volumes, the fstab, every repository URL, the package count —
+5. The full plan is printed: partitions, filesystems, the
+   fstab, every repository URL, the package count —
    followed by **every command that will run, in order**,
    including the full text of the configuration script.
 6. Dry-run stops there. A real run asks for your password (typed
@@ -125,29 +126,36 @@ tests; it forces dry-run and can never install.
 
 ## Storage semantics
 
-Carried over from the Fedora edition, unchanged:
+Plain GPT partitions, XFS filesystems, **no LVM** (changed
+2026-12-23 at Boo15mario's direction; the Fedora edition's
+installer still uses LVM — the editions differ here on purpose):
 
-* XFS on LVM. / and /home are XFS logical volumes.
-* The system disk's volume group is `rootvg` (root + swap). A
-  pinned /home disk gets its own group, `homevg`, and /home is a
-  real fstab entry.
+* The system disk gets a boot partition, a swap partition, and
+  one root partition holding the rest of the disk, formatted
+  XFS.
+* A pinned /home disk gets a single partition holding the whole
+  disk, formatted XFS, and /home is a real fstab entry.
+* Single disk: there is no home partition at all — /home lives
+  inside the root filesystem.
 * **A pinned /home is never silently dropped.** If the pinned
   disk is too small to hold a home filesystem, the install is
   refused with an explanation — never quietly folded back into /.
   (The Fedora edition's Build 11 bug; the rule exists so it can
   never happen here.)
+* Re-running over a disk that carries an older install still
+  works: the first step on each target disk removes any volume
+  groups an old LVM-based install left behind and wipes leftover
+  signatures, before partitioning.
 
 Sizing policy (defaults, all stated in the plan before you
 confirm):
 
 * Boot partition: 512 MiB EFI system partition (UEFI) or 8 MiB
   BIOS boot partition (legacy), on the system disk.
-* Swap: the machine's RAM, clamped to 2–8 GiB.
-* Pinned /home: root takes the rest of `rootvg`; home takes all
-  of `homevg`.
-* Single disk: root and home split what remains after swap,
-  root getting at least 20 GiB when the disk allows; a warning is
-  printed when /home ends up under 5 GiB.
+* Swap: the machine's RAM, clamped to 2–8 GiB, as its own
+  partition on the system disk.
+* Root takes everything else on the system disk; a pinned
+  /home takes the whole home disk.
 * Minimums, enforced by refusal: system disk 12 GiB, pinned
   /home disk 2 GiB.
 
@@ -185,7 +193,9 @@ confirm):
     tests/test_plan.py          unit tests (python3 -m unittest)
 
 Python 3 standard library only. At install time the live system
-needs: sgdisk, LVM tools, mkfs.xfs, mkfs.vfat, zypper, rpm, dracut
+needs: sgdisk, mkfs.xfs, mkfs.vfat, zypper, rpm, dracut
+(LVM tools only so the cleanup step can remove an older
+LVM-based install from a target disk)
 (in the target), grub2 — the standard openSUSE live toolset.
 
 ## Verification

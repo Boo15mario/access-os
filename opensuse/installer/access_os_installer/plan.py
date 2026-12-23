@@ -1,15 +1,18 @@
 """The storage plan: what will be built on the target disks.
 
-Semantics carried over from the Access OS Fedora edition (the
-anaconda fork), unchanged:
+Layout (Alek's direction, 2026-12-23 — this edition no longer
+uses LVM; the Fedora edition's installer still does):
 
-* XFS on LVM everywhere: / and /home are XFS logical volumes.
-* The system disk gets volume group ``rootvg`` holding the root
-  and swap logical volumes.
-* When the user pins /home to a second disk, that disk gets its
-  own volume group ``homevg`` holding only the home logical
-  volume, and /home is a real entry in /etc/fstab — a separate
-  filesystem, never a directory on /.
+* Plain GPT partitions and XFS filesystems, no volume groups
+  anywhere.  The system disk gets a boot partition (below), a
+  swap partition, and one root partition holding the rest of
+  the disk, formatted XFS.
+* When the user pins /home to a second disk, that disk gets a
+  single partition holding the whole disk, formatted XFS, and
+  /home is a real entry in /etc/fstab — a separate filesystem,
+  never a directory on /.
+* On a single disk there is no home partition at all: /home
+  lives inside the root filesystem.
 * A pinned /home is never silently dropped.  The Fedora edition
   learned this the hard way (Build 11: a pinned /home vanished
   when the home disk was under an inherited 50 GiB size gate).
@@ -22,13 +25,10 @@ Sizing policy (constants below, all overridable in the prompts):
 
 * EFI system partition: 512 MiB (UEFI) or an 8 MiB BIOS boot
   partition (legacy boot), on the system disk.
-* swap: the machine's RAM size, clamped to [2 GiB, 8 GiB].
-* Pinned /home: root takes the whole system VG (after swap);
-  home takes the whole home VG.
-* Single disk: root and home share rootvg — root gets half of
-  what remains after swap (at least 20 GiB when the disk allows),
-  home gets the rest.  A warning is attached when the disk is
-  small enough that either side ends up cramped.
+* swap: the machine's RAM size, clamped to [2 GiB, 8 GiB], as
+  its own partition on the system disk.
+* Root takes everything else on the system disk; a pinned
+  /home takes the whole home disk.
 """
 
 from __future__ import annotations
@@ -40,7 +40,6 @@ from .kiwi import ImageDefinition, MIN_SNAPSHOT, pinned_repos
 
 GIB = 1024 ** 3
 MIB = 1024 ** 2
-PE = 4 * MIB                      # LVM physical extent: sizes round to it
 
 ESP_BYTES = 512 * MIB
 BIOS_BOOT_BYTES = 8 * MIB
@@ -49,10 +48,6 @@ MIN_HOME_DISK = 2 * GIB           # a pinned /home smaller than this
                                   # is refused, never silently dropped
 SWAP_MIN = 2 * GIB
 SWAP_MAX = 8 * GIB
-ROOT_MIN_SINGLE = 20 * GIB        # single-disk root target minimum
-
-ROOT_VG = "rootvg"
-HOME_VG = "homevg"
 
 
 class PlanError(Exception):
@@ -60,14 +55,11 @@ class PlanError(Exception):
     is touched; the message is written for the user, not a log."""
 
 
-def _floor_pe(size: int) -> int:
-    return max(PE, (size // PE) * PE)
-
-
 def default_swap_bytes(mem_bytes: int) -> int:
     if mem_bytes <= 0:
         return SWAP_MIN
-    return _floor_pe(min(max(mem_bytes, SWAP_MIN), SWAP_MAX))
+    swap = min(max(mem_bytes, SWAP_MIN), SWAP_MAX)
+    return (swap // MIB) * MIB      # partitions are MiB-aligned
 
 
 @dataclass
@@ -76,26 +68,16 @@ class Partition:
     number: int
     size: int                       # bytes; None = rest of the disk
     type_code: str                  # sgdisk type code
-    role: str                       # "esp" | "biosboot" | "pv"
+    role: str                       # "esp" | "biosboot" | "swap"
+                                    # | "root" | "home"
     label: str
+    fs: str = None                  # "xfs" | "swap" | None
+    mountpoint: str = None          # "/" | "/home" | None
 
     @property
     def device(self) -> str:
         sep = "p" if self.disk.name[-1].isdigit() else ""
         return "%s%s%d" % (self.disk.path, sep, self.number)
-
-
-@dataclass
-class LogicalVolume:
-    vg: str
-    name: str
-    size: int                       # bytes; None = 100%FREE of the VG
-    fs: str                         # "xfs" | "swap"
-    mountpoint: str = None          # "/" | "/home" | None
-
-    @property
-    def device(self) -> str:
-        return "/dev/mapper/%s-%s" % (self.vg, self.name)
 
 
 @dataclass
@@ -111,10 +93,8 @@ class Settings:
 class Plan:
     firmware: str                   # "efi" | "bios"
     system_disk: Disk
-    home_disk: Disk = None          # None = /home lives in rootvg
+    home_disk: Disk = None          # None = /home lives in /
     partitions: list = field(default_factory=list)
-    vgs: dict = field(default_factory=dict)   # vg name -> PV device
-    lvs: list = field(default_factory=list)
     settings: Settings = field(default_factory=Settings)
     snapshot: str = ""
     repos: list = field(default_factory=list)
@@ -122,15 +102,21 @@ class Plan:
     warnings: list = field(default_factory=list)
 
     # -- lookups used by the executor and the renderer -------------
-    def lv(self, mountpoint: str):
-        for lv in self.lvs:
-            if lv.mountpoint == mountpoint:
-                return lv
+    def part_for(self, mountpoint: str):
+        for part in self.partitions:
+            if part.mountpoint == mountpoint:
+                return part
         return None
 
     def esp_partition(self):
         for part in self.partitions:
             if part.role == "esp":
+                return part
+        return None
+
+    def swap_partition(self):
+        for part in self.partitions:
+            if part.role == "swap":
                 return part
         return None
 
@@ -145,13 +131,13 @@ class Plan:
             return "UUID=" + uuids[device] if device in uuids else device
 
         lines = []
-        root = self.lv("/")
+        root = self.part_for("/")
         lines.append("%s / xfs defaults 0 1" % ident(root.device))
-        home = self.lv("/home")
+        home = self.part_for("/home")
         if home is not None:
             lines.append("%s /home xfs defaults 0 2" % ident(home.device))
-        swap = self.lv(None)
-        if swap is not None and swap.fs == "swap":
+        swap = self.swap_partition()
+        if swap is not None:
             lines.append("%s none swap defaults 0 0" % ident(swap.device))
         esp = self.esp_partition()
         if esp is not None:
@@ -224,62 +210,31 @@ def build_plan(machine, system_name: str, home_name: str,
     plan.partitions.append(Partition(
         disk=system, number=1, size=boot_size, type_code=boot_type,
         role=boot_role, label=boot_label))
-    plan.partitions.append(Partition(
-        disk=system, number=2, size=None, type_code="8E00",
-        role="pv", label="rootvg physical volume"))
-    root_pv = plan.partitions[-1].device
-    plan.vgs[ROOT_VG] = root_pv
 
     if swap_bytes is None:
         swap_bytes = default_swap_bytes(machine.mem_bytes)
-    # VG usable space: the PV fills the disk after the boot
-    # partition; LVM metadata costs roughly one extent.
-    root_vg_bytes = _floor_pe(system.size - boot_size) - PE
-    if swap_bytes >= root_vg_bytes:
+    if swap_bytes >= system.size - boot_size:
         raise PlanError(
             "Swap of %s does not fit on %s next to a root filesystem."
             % (human_size(swap_bytes), system.path))
+    plan.partitions.append(Partition(
+        disk=system, number=2, size=swap_bytes, type_code="8200",
+        role="swap", label="swap", fs="swap"))
+    plan.partitions.append(Partition(
+        disk=system, number=3, size=None, type_code="8300",
+        role="root", label="root", fs="xfs", mountpoint="/"))
 
     if home is not None:
         plan.partitions.append(Partition(
-            disk=home, number=1, size=None, type_code="8E00",
-            role="pv", label="homevg physical volume"))
-        plan.vgs[HOME_VG] = plan.partitions[-1].device
-        plan.lvs.append(LogicalVolume(
-            vg=ROOT_VG, name="swap", size=swap_bytes, fs="swap"))
-        plan.lvs.append(LogicalVolume(
-            vg=ROOT_VG, name="root", size=None, fs="xfs",
-            mountpoint="/"))
-        plan.lvs.append(LogicalVolume(
-            vg=HOME_VG, name="home", size=None, fs="xfs",
-            mountpoint="/home"))
-    else:
-        usable = root_vg_bytes - swap_bytes
-        root_size = _floor_pe(usable // 2)
-        if usable >= ROOT_MIN_SINGLE + GIB:
-            root_size = max(root_size, ROOT_MIN_SINGLE)
-        root_size = min(root_size, usable - PE)
-        home_size = usable - root_size
-        plan.lvs.append(LogicalVolume(
-            vg=ROOT_VG, name="swap", size=swap_bytes, fs="swap"))
-        plan.lvs.append(LogicalVolume(
-            vg=ROOT_VG, name="root", size=root_size, fs="xfs",
-            mountpoint="/"))
-        plan.lvs.append(LogicalVolume(
-            vg=ROOT_VG, name="home", size=home_size, fs="xfs",
-            mountpoint="/home"))
-        if home_size < 5 * GIB:
-            plan.warnings.append(
-                "/home gets only %s on this disk.  It will work, "
-                "but a second disk for /home would give it room."
-                % human_size(home_size))
+            disk=home, number=1, size=None, type_code="8300",
+            role="home", label="home", fs="xfs", mountpoint="/home"))
     return plan
 
 
-def _lv_size_text(lv: LogicalVolume) -> str:
-    if lv.size is None:
-        return "rest of %s" % lv.vg
-    return human_size(lv.size)
+def _part_size_text(part: Partition) -> str:
+    if part.size is None:
+        return "rest of disk"
+    return human_size(part.size)
 
 
 def render_plan(plan: Plan) -> str:
@@ -312,16 +267,17 @@ def render_plan(plan: Plan) -> str:
     out.append("")
     out.append("Partitions:")
     for part in plan.partitions:
-        size = ("rest of disk" if part.size is None
-                else human_size(part.size))
-        out.append("  %s — %s, %s (%s)"
-                   % (part.device, size, part.label, part.type_code))
-    out.append("")
-    out.append("Logical volumes:")
-    for lv in plan.lvs:
-        where = lv.mountpoint or "swap"
-        out.append("  %s — %s, %s, mounted at %s"
-                   % (lv.device, _lv_size_text(lv), lv.fs, where))
+        bits = [_part_size_text(part), part.label,
+                "(%s)" % part.type_code]
+        if part.fs == "xfs":
+            bits.append("XFS, mounted at %s" % part.mountpoint)
+        elif part.fs == "swap":
+            bits.append("swap")
+        out.append("  %s — %s" % (part.device, ", ".join(bits)))
+    if plan.home_disk is None:
+        out.append("")
+        out.append("/home will live inside the root filesystem "
+                   "(no separate home partition).")
     out.append("")
     out.append("/etc/fstab will contain:")
     for line in plan.fstab_lines():

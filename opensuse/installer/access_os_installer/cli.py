@@ -173,8 +173,8 @@ def main(argv=None) -> int:
                 say("")
                 index = ask_choice(
                     "Put /home on its own disk?  A separate /home "
-                    "disk gets its own volume group, like the "
-                    "Fedora edition.",
+                    "disk becomes one XFS filesystem of its own, "
+                    "holding the whole disk.",
                     ["No — keep /home on the system disk"] +
                     ["Yes — %s (%s)" % (d.path, human_size(d.size))
                      for d in others])
