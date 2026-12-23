@@ -170,6 +170,13 @@
 		     distribution-release and ships AccessOS.prod, so
 		     openSUSE-release is on the ignore list below. -->
 		<package name="access-os-branding"/>
+		<!-- Branding 1.2 requires flatpak (its
+		     Flathub remote declaration and the
+		     first-boot Extension Manager install
+		     unit drive the flatpak CLI); named here
+		     explicitly so the image set carries it
+		     in its own right. -->
+		<package name="flatpak"/>
 		<!-- Repo plumbing is a separate package from
 		     openSUSE-release (zypper service definitions for the
 		     Tumbleweed repos live here, not in the release
