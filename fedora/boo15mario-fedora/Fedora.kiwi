@@ -43,6 +43,7 @@
 	<include from="this://./teams/cloud/wsl.xml"/>
 	<include from="this://./teams/server.xml"/>
 	<include from="this://./teams/workstation.xml"/>
+	<include from="this://./teams/kokoro.xml"/>
 	<include from="this://./teams/kde.xml"/>
 	<include from="this://./teams/xfce.xml"/>
 	<include from="this://./teams/cinnamon.xml"/>

@@ -1,0 +1,33 @@
+<image>
+	<!--
+		Access OS (2026-12-24): the Kokoro voice is an OPT-IN extra on
+		top of the Workstation profiles, in the same pattern as the
+		Waydroid profile on the Tumbleweed side. These profiles only
+		add packages; nothing here is referenced by Workstation-Live
+		or Workstation-Disk, so the default image is unchanged.
+
+		The packages are Boo15mario's own Fedora packaging of
+		linux-tts (github.com/Boo15mario/access-copr): the sd_audiocpp
+		Speech Dispatcher module plus the Kokoro-82M GGUF model.
+		linux-tts pulls its private stack (libaudiocpp-tts,
+		linux-tts-espeak, libzyphra-textnorm-tts, linux-tts-kokoro-data)
+		in as dependencies.
+
+		Selecting one of these profiles does NOT change the speech
+		default: config.sh still registers Piper and sets
+		DefaultModule piper for everyone. A user switches to the
+		Kokoro voice per user, as fedora/KOKORO.md documents.
+	-->
+	<profiles>
+		<profile name="Workstation-Kokoro-Live" description="Workstation Edition Live DVD + optional Kokoro voice (linux-tts)">
+			<requires profile="Workstation-Live"/>
+		</profile>
+		<profile name="Workstation-Kokoro-Disk" description="Workstation Edition Install Disk + optional Kokoro voice (linux-tts)">
+			<requires profile="Workstation-Disk"/>
+		</profile>
+	</profiles>
+	<packages type="image" profiles="Workstation-Kokoro-Live,Workstation-Kokoro-Disk">
+		<package name="linux-tts"/>
+		<package name="audiocpp-tts-model-kokoro-mul"/>
+	</packages>
+</image>

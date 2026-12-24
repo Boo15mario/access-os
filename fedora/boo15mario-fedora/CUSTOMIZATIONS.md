@@ -490,3 +490,13 @@ Access OS the same way he now can from his desktop.
 - Runtime note: each user does their own one-time login on the
   installed system (sign in at muse.ai in Firefox, then
   `muse-cli auth export`); the package ships no credentials.
+
+## Optional Kokoro voice (teams/kokoro.xml) — Boo15mario, 2026-12-24
+
+Opt-in profiles Workstation-Kokoro-Live and Workstation-Kokoro-Disk:
+the Workstation profiles plus the linux-tts package set and the
+Kokoro-82M model (audiocpp-tts-model-kokoro-mul) from the access-os
+COPR. Not referenced by the default profiles, and selecting one does
+not change the speech default — config.sh still sets Piper as
+DefaultModule for everyone; the user switches per user as documented
+in ../KOKORO.md. Packaging: github.com/Boo15mario/access-copr.
