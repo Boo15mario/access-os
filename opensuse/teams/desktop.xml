@@ -13,6 +13,10 @@
 		     from the obs-boo15mario-access-os repository, which
 		     installed systems already carry. -->
 		<profile name="Waydroid" description="Optional component: Waydroid Android container (opt-in, NOT in the default install)"/>
+		<!-- Like Waydroid, Kokoro is opt-in: Desktop-Live does not
+		     require it. Installing the packages does not select a
+		     speech module; Piper stays the default. See KOKORO.md. -->
+		<profile name="Kokoro" description="Optional component: Kokoro speech via audiocpp (opt-in, Piper remains the default)"/>
 	</profiles>
 	<!-- This file is the Tumbleweed mirror of the Fedora tree's
 	     teams/workstation.xml: Boo15mario's additions on top of the
@@ -285,6 +289,14 @@
 		     WAYDROID.md documents this for users. -->
 		<package name="waydroid"/>
 		<package name="minder-kmp"/>
+	</packages>
+	<packages type="image" profiles="Kokoro">
+		<!-- Optional payload only, supplied by home:Boo15mario:AccessOS.
+		     No default profile requires Kokoro. config.sh and Piper's
+		     package/configuration path are deliberately unchanged.
+		     KOKORO.md documents user-level activation and rollback. -->
+		<package name="linux-tts"/>
+		<package name="audiocpp-tts-model-kokoro-mul"/>
 	</packages>
 	<packages type="image" profiles="GNOME-Desktop">
 		<!-- Access OS GNOME apps (2026-12-18 on Fedora): the GNOME

@@ -15,6 +15,8 @@ shipping base; this tree mirrors its structure:
   logic from the Fedora build, ported
 - `BUILD-NOTES.md` — the Fedora → Tumbleweed package mapping table,
   verification record, and open items
+- `KOKORO.md` — optional Kokoro profile (`Kokoro`, off by default), user-level
+  audiocpp activation and return to Piper; Piper remains the default
 
 Local staging only: nothing here is pushed or published, no OBS
 project exists yet, and no image build has been attempted in this
