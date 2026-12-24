@@ -139,6 +139,33 @@ def customize_script(plan, config_sh_path: str = None) -> str:
         "printf '%%wheel ALL=(ALL:ALL) ALL\\n' > "
         "/etc/sudoers.d/access-os-installer",
         "chmod 440 /etc/sudoers.d/access-os-installer",
+        # Networking is an install-time decision on openSUSE:
+        # the systemd presets this package set ships enable the
+        # display manager and the desktop services but neither
+        # network stack, and nothing else in the install enables
+        # NetworkManager - the Dec 23 branding 1.2 VM proof found
+        # the installed system booting with NetworkManager
+        # disabled and the NIC down.  Access OS installs
+        # NetworkManager, so enable it here, in the
+        # installer-owned tail, so the config.sh path and the
+        # fallback path both get it.  NetworkManager-wait-online
+        # goes with it so network-online.target waits for a real
+        # connection (the first-boot units order on it).  The
+        # wants symlinks are the belt-and-braces half - the
+        # pattern config.sh uses for the System76 detector -
+        # because systemctl in the chroot can be unreliable at
+        # enable time.
+        "systemctl enable NetworkManager.service "
+        "NetworkManager-wait-online.service || true",
+        "mkdir -p /etc/systemd/system/multi-user.target.wants "
+        "/etc/systemd/system/network-online.target.wants",
+        "ln -sf /usr/lib/systemd/system/NetworkManager.service "
+        "/etc/systemd/system/multi-user.target.wants/"
+        "NetworkManager.service",
+        "ln -sf /usr/lib/systemd/system/"
+        "NetworkManager-wait-online.service "
+        "/etc/systemd/system/network-online.target.wants/"
+        "NetworkManager-wait-online.service",
         "dracut --regenerate-all --force || "
         "echo 'warning: initrd regeneration reported a problem' >&2",
     ]

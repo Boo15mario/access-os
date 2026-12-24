@@ -372,6 +372,29 @@ class StepTests(unittest.TestCase):
         self.assertLess(script.index("groupadd --system wheel"),
                         script.index("useradd"))
 
+    def test_customize_enables_networkmanager(self):
+        # Networking is an install-time decision on openSUSE and
+        # no preset this package set ships enables
+        # NetworkManager: the Dec 23 branding 1.2 VM proof found
+        # the installed system booting with NetworkManager
+        # disabled and the NIC down.  The chroot script must
+        # enable it - systemctl plus the belt-and-braces wants
+        # symlinks, the pattern config.sh uses for the System76
+        # detector - together with NetworkManager-wait-online.
+        from access_os_installer.customize import customize_script
+        machine = load_fake_machine(
+            os.path.join(HERE, "fake-disks.json"))
+        plan = build_plan(machine, "vdb", "vdc", fake_definition(),
+                          "20261215", Settings(username="boo"))
+        script = customize_script(plan)
+        self.assertIn("systemctl enable NetworkManager.service",
+                      script)
+        self.assertIn("NetworkManager-wait-online.service", script)
+        self.assertIn("multi-user.target.wants/"
+                      "NetworkManager.service", script)
+        self.assertIn("network-online.target.wants/"
+                      "NetworkManager-wait-online.service", script)
+
     def test_failure_message_does_not_claim_a_mount(self):
         # Steps that fail before anything is mounted must not be
         # reported as "left mounted".
