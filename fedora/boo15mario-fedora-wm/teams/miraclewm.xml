@@ -10,6 +10,15 @@
 		</profile>
 	</profiles>
 	<packages type="bootstrap" patternType="plusRecommended" profiles="MiracleWM-Live,MiracleWM-Disk">
-		<package name="fedora-release-miraclewm"/>
+		<!-- Access OS (2026-12-23, WM test build): same replacement
+		     the main image makes in teams/workstation.xml. Upstream
+		     asks for fedora-release-miraclewm here, but the Access OS
+		     image set installs generic-release instead (remix
+		     trademark compliance), and generic-release CONFLICTS
+		     with fedora-release-miraclewm. The image-set <ignore>
+		     entries in teams/accessos-wm.xml do not apply to the
+		     bootstrap phase, so the bootstrap transaction failed
+		     with that conflict until this entry was replaced. -->
+		<package name="generic-release"/>
 	</packages>
 </image>

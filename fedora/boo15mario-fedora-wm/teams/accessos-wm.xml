@@ -82,33 +82,27 @@
 		     main image -->
 		<package name="muse-cli"/>
 		<package name="blindpilot"/>
-		<!-- ==========================================================
-		     NOT YET PACKAGED — placeholder, do not uncomment.
-		     The Access OS WM components below exist as source
-		     repositories (github.com/Boo15mario/<name>) but have no
-		     RPM in Fedora or in the boo15mario/access-os COPR yet,
-		     so naming them as <package> entries would fail the
-		     build. Each line becomes a real package entry, in this
-		     file, once its package (same name as the repository)
-		     is built in COPR boo15mario/access-os:
-		       waygreet            greeter (greetd runs it; config
-		                           is already seeded by config.sh)
-		       wayshell            GTK launcher + panel (the shell)
-		       waytray             tray/status daemon
-		       waynotify           notification daemon
-		       waysounds           MiracleWM sound events
-		       wayosd              volume/brightness OSD + speech
-		       waylock             session lock screen
-		       wayclip             clipboard (needs the
-		                           ext-data-control port first)
-		       procwatch           system monitor
-		       wayvol              PipeWire mixer
-		       xdg-chooser         default-application chooser
-		       access-os-config-wm the wm/ config overlay from
-		                           Boo15mario/access-os-config
-		                           (config.sh seeds the same files
-		                           by hand until this package lands)
-		     ========================================================== -->
+		<!-- Access OS WM components (packaged 2026-12-18, all 12
+		     install-tested in an F45 chroot). WM test build
+		     2026-12-23: these entries are live in the build tree;
+		     the packages are served by the build-only local repo
+		     (repositories/custom.xml, alias local-repo-wm) built
+		     from the same SRPMs submitted to COPR, because COPR's
+		     fedora-45 bootstrap is broken. In the repo copy of
+		     this file they become permanent entries once the
+		     packages land in COPR boo15mario/access-os. -->
+		<package name="waygreet"/>
+		<package name="wayshell"/>
+		<package name="waytray"/>
+		<package name="waynotify"/>
+		<package name="waysounds"/>
+		<package name="wayosd"/>
+		<package name="waylock"/>
+		<package name="wayclip"/>
+		<package name="procwatch"/>
+		<package name="wayvol"/>
+		<package name="xdg-chooser"/>
+		<package name="access-os-config-wm"/>
 		<!-- Access OS legal compliance (2026-11-30): comps groups in
 		     the MiracleWM set still request the Fedora branding
 		     packages; ignore (exclude) them so the solver never

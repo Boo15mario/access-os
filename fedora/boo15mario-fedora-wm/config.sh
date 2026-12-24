@@ -488,6 +488,33 @@ mkdir -p /etc/systemd/system/multi-user.target.wants
 ln -sf /usr/lib/systemd/system/greetd.service \
 	/etc/systemd/system/multi-user.target.wants/greetd.service
 
+# systemd applies the preset policy on first boot, and Fedora's
+# presets disable every unit no preset file mentions: in the
+# first WM ISO (2026-12-23) that deleted the hand-made wants
+# symlinks for greetd.service, access-os-shutdown-sound.service
+# and default.target, so greetd never started at boot. Ship a
+# preset that enables the WM login stack so the enablement
+# survives preset application. The same file ships in the
+# access-os-config-wm package as an owned file
+# (usr/lib/systemd/system-preset/99-access-os.preset in its
+# source tree); keep the two copies identical.
+mkdir -p /usr/lib/systemd/system-preset
+cat > /usr/lib/systemd/system-preset/99-access-os.preset <<'EOF_PRESET'
+# Access OS WM edition -- keep the greetd login stack enabled.
+#
+# Fedora's preset policy disables every unit no preset file
+# mentions when systemd applies presets on first boot. The
+# first WM ISO (2026-12-23) enabled greetd and the shutdown
+# sound only with hand-made wants symlinks, and the first-boot
+# preset application deleted them, so greetd never started.
+# Listing the units here makes the enablement survive preset
+# application on live and installed systems alike.
+enable greetd.service
+enable access-os-shutdown-sound.service
+enable waydroid-container.service
+EOF_PRESET
+chmod 644 /usr/lib/systemd/system-preset/99-access-os.preset
+
 mkdir -p /etc/greetd
 cat > /etc/greetd/config.toml <<'EOF_GREETD'
 # greetd configuration for Access OS WM edition
@@ -511,23 +538,17 @@ vt = 1
 command = "dbus-run-session cage -s -- /usr/libexec/access-os-greeter-session"
 user = "greetd"
 EOF_GREETD
-# Live images only (Hermes review 2026-12-18, Stage 3 #2): the
-# [initial_session] block exists so LIVE images let the livesys
-# service handle autologin instead of the greeter. It must never be
-# written into an installed system, where it would start an endless
-# root session instead of the login screen, so it is appended only
-# when the Live profile (MiracleWM-Live) is being built.
-if [[ "$kiwi_profiles" == *"Live"* ]]; then
-cat >> /etc/greetd/config.toml <<'EOF_GREETD_LIVE'
-
-[initial_session]
-# For live ISO autologin to the live user session.
-# The live service handles user selection and session start
-# (the WM image's config.sh sets livesys_session="miraclewm").
-command = "sleep infinity"
-user = "root"
-EOF_GREETD_LIVE
-fi
+# NOTE: no [initial_session] block is written here, for live
+# images either. The first WM ISO (2026-12-23) appended a root
+# "sleep infinity" initial session for live builds, on the theory
+# that livesys would handle autologin; in the smoke test greetd
+# opened that session on vt1 and the greeter never launched
+# (deleting the block live made greetd start the greeter at
+# once). The greeter IS the live image's login path: the live
+# user signs in through waygreet exactly as on an installed
+# system. This matches the packaged configuration in
+# access-os-config-wm, which has never carried an initial
+# session for installed systems (Hermes review 2026-12-18).
 cat > /etc/greetd/waygreet.toml <<'EOF_WAYGREET'
 # waygreet configuration for Access OS WM edition
 # Accessibility-first greeter for greetd

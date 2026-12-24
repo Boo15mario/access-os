@@ -16,10 +16,26 @@
 			<signing key="https://download.copr.fedorainfracloud.org/results/szydell/system76/pubkey.gpg"/>
 		</source>
 	</repository>
-	<repository type="rpm-md" alias="copr-boo15mario-access-os" imageinclude="true">
+	<!-- WM test build (2026-12-23): same demotion as the main image.
+	     blindpilot 0.71.0-1 in this COPR auto-Provides bundled sonames
+	     that win bootstrap soname jobs at default priority and cost the
+	     transaction the real libselinux/libcap; priority=110 (below
+	     Fedora's 99) prevents that. See boo15mario-fedora's custom.xml
+	     comment for the full diagnosis. -->
+	<repository type="rpm-md" alias="copr-boo15mario-access-os" priority="110" imageinclude="true">
 		<source path="https://download.copr.fedorainfracloud.org/results/boo15mario/access-os/fedora-$releasever-$basearch/">
 			<signing key="https://download.copr.fedorainfracloud.org/results/boo15mario/access-os/pubkey.gpg"/>
 		</source>
+	</repository>
+	<!-- WM test build (2026-12-23, build-only, NOT imageinclude):
+	     the 12 Access OS WM component packages plus miracle-wm
+	     0.13.0, built locally in the F45 srpm-root chroot from the
+	     same SRPMs submitted to COPR, served from
+	     fedora-custom-image/local-repo-wm/ on 127.0.0.1:8123 while
+	     COPR's fedora-45 bootstrap is broken (libcap.so.2 buildsrpm
+	     failure). Remove once the packages land in COPR. -->
+	<repository type="rpm-md" alias="local-repo-wm" priority="1">
+		<source path="http://127.0.0.1:8123/"/>
 	</repository>
 	<repository type="rpm-md" alias="claude-code" imageinclude="true">
 		<source path="https://downloads.claude.ai/claude-code/rpm/stable">
