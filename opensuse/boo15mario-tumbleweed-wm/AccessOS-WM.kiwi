@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<image schemaversion="7.4" name="AccessOS-WM-Tumbleweed">
+ <description type="system"><author>Boo15mario</author><contact>boo15mario@users.noreply.github.com</contact><specification>Access OS WM smoke-test image — Based on openSUSE</specification></description>
+ <preferences>
+  <version>0.1.1</version><packagemanager>zypper</packagemanager>
+  <rpm-check-signatures>true</rpm-check-signatures><rpm-excludedocs>false</rpm-excludedocs>
+  <locale>en_US</locale><keytable>us</keytable><timezone>UTC</timezone>
+  <type image="oem" filesystem="ext4" firmware="bios" format="qcow2" bootpartition="true" bootpartsize="256" kernelcmdline="console=tty0 console=ttyS0,115200 net.ifnames=0">
+   <bootloader name="grub2" timeout="3"/><size unit="G">12</size>
+  </type>
+ </preferences>
+ <repository type="rpm-md" alias="accessos" priority="50"><source path="https://download.opensuse.org/repositories/home:/Boo15mario:/AccessOS/openSUSE_Tumbleweed/"/></repository>
+ <repository type="rpm-md" alias="tumbleweed"><source path="https://download.opensuse.org/tumbleweed/repo/oss/"/></repository>
+ <packages type="bootstrap"><package name="filesystem"/><package name="openSUSE-release"/><package name="glibc-locale-base"/><package name="ca-certificates"/><package name="ca-certificates-mozilla"/><package name="zypper"/><package name="rpm"/><package name="bash"/><package name="coreutils"/><package name="shadow"/></packages>
+ <packages type="image" patternType="onlyRequired">
+  <package name="kernel-default"/>
+  <package name="dracut"/>
+  <package name="dracut-kiwi-oem-repart"/>
+  <package name="grub2"/>
+  <package name="grub2-i386-pc"/>
+  <package name="grub2-branding-upstream"/>
+  <package name="systemd"/>
+  <package name="udev"/>
+  <package name="dbus-1"/>
+  <package name="wicked"/>
+  <package name="openssh-server"/>
+  <package name="sudo"/>
+  <package name="less"/>
+  <package name="vim-small"/>
+  <package name="iproute2"/>
+  <package name="hostname"/>
+  <package name="dejavu-fonts"/>
+  <package name="Mesa-dri"/>
+  <package name="Mesa-libEGL1"/>
+  <package name="Mesa-libGL1"/>
+  <package name="libinput-udev"/>
+  <package name="xkeyboard-config"/>
+  <package name="access-os-config-wm"/>
+  <package name="access-os-config-wm-branding-access-os"/>
+  <package name="miracle-wm"/>
+  <package name="wayshell"/>
+  <package name="waynotify"/>
+  <package name="wayosd"/>
+  <package name="access-os-waylock"/>
+  <package name="xdg-chooser"/>
+  <package name="wayvol"/>
+  <package name="procwatch"/>
+  <package name="wayclip"/>
+  <package name="waytray"/>
+  <package name="waysounds"/>
+  <package name="waygreet"/>
+  <package name="greetd-branding-access-os"/>
+  <!-- Caja file manager for the WM session; added 2026-12-26 (Alek: ship Caja now) -->
+  <package name="caja"/>
+  <package name="wl-clipboard"/>
+  <package name="python3-atspi"/>
+  <package name="python3-gobject"/>
+  <package name="python3-PyYAML"/>
+  <package name="xprop"/>
+ </packages>
+</image>
