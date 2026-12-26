@@ -48,6 +48,17 @@
 		<package name="gtk4-layer-shell"/>
 		<package name="wireplumber"/>
 		<package name="brightnessctl"/>
+		<!-- File manager (2026-12-26): Caja, MATE's file
+		     manager (Fedora 45's own package,
+		     caja-1.28.0-13.fc45), is the WM edition's file
+		     manager — Alek's Stage E decision: its Orca
+		     behaviour is the best-documented of any Linux
+		     file manager. Session defaults ship in
+		     access-os-config-wm (inode/directory defaults to
+		     caja-folder-handler, and Caja never draws
+		     desktop icons in this session). Base package
+		     only: no caja-extensions. -->
+		<package name="caja"/>
 		<!-- Freedesktop sound theme (2026-12-18): fallback
 		     sound files for the access-os-config-wm session
 		     sounds (boot / login / shutdown / logoff) if a
