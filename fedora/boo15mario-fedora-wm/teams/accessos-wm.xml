@@ -15,12 +15,40 @@
 		<package name="generic-release"/>
 	</packages>
 	<packages type="image" profiles="MiracleWM-Live,MiracleWM-Disk">
-		<!-- The compositor itself. Fedora 45 ships miracle-wm
-		     (0.11.0-1.fc45, verified 2026-12-17); the
-		     miraclewm-desktop-environment group in
-		     components/desktops/miraclewm.xml also pulls it, this
-		     entry makes the dependency explicit. -->
-		<package name="miracle-wm"/>
+		<!-- The compositor (2026-12-26, the Hyprland switch):
+		     Hyprland 0.57.2 and its chain, packaged by Boo15mario
+		     in COPR boo15mario/access-os (specs in access-copr) —
+		     "we package it"; no community COPR is used. The
+		     MiracleWM packages the upstream group still requests
+		     are removed in the delete section below. The
+		     MiracleWM edition configuration still ships in
+		     access-os-config-wm (the wm/ tree) for the previous
+		     edition; this image is the Hyprland edition. -->
+		<package name="hyprland"/>
+		<package name="aquamarine"/>
+		<package name="hyprutils"/>
+		<package name="hyprlang"/>
+		<package name="hyprcursor"/>
+		<package name="hyprgraphics"/>
+		<package name="hyprwire"/>
+		<package name="hyprwayland-scanner"/>
+		<package name="hyprland-protocols"/>
+		<package name="glaze-v7"/>
+		<!-- Idle daemon for the Hyprland session (ext-idle-notify):
+		     drives the timeouts in hypridle.conf from
+		     access-os-config-wm — idle warning, then waylock via
+		     access-os lock. This closes the Stage A idle gap that
+		     MiracleWM/Mir could not serve. -->
+		<package name="hypridle"/>
+		<!-- The Hyprland desktop portal; replaces the upstream
+		     group's xdg-desktop-portal-wlr (deleted below).
+		     hyprtoolkit arrives as its dependency. -->
+		<package name="xdg-desktop-portal-hyprland"/>
+		<!-- Terminal: foot is the shipped Hyprland config's
+		     default terminal (bindings.lua: "MUST match the
+		     terminal the image ships"). Also a miraclewm group
+		     default; named here on its own merits. -->
+		<package name="foot"/>
 		<!-- Login: greetd is Fedora 45's own package (0.10.3,
 		     verified 2026-12-17). The greeter is waygreet â
 		     NOT YET PACKAGED, see the placeholder block below;
@@ -128,6 +156,23 @@
 		<!-- Boo15mario 2026-11-23: no PipeWire RAOP/AirPlay discovery
 		     (same as the main image) -->
 		<package name="pipewire-config-raop"/>
+		<!-- Hyprland switch (2026-12-26): the upstream
+		     miraclewm-desktop-environment group (components/
+		     desktops/miraclewm.xml) still requests the MiracleWM
+		     compositor and its stock configuration, SDDM (this
+		     edition's display manager is greetd), the MiracleWM
+		     initial-setup variant, the wlr portal (replaced by
+		     xdg-desktop-portal-hyprland above) and the Qt file
+		     manager (this edition's file manager is Caja);
+		     remove them all so the Hyprland edition carries no
+		     MiracleWM session. -->
+		<package name="miracle-wm"/>
+		<package name="miracle-wm-config"/>
+		<package name="sddm"/>
+		<package name="sddm-wayland-miraclewm"/>
+		<package name="initial-setup-gui-wayland-miraclewm"/>
+		<package name="xdg-desktop-portal-wlr"/>
+		<package name="pcmanfm-qt"/>
 		<!-- Access OS legal compliance (2026-11-30): a remix
 		     carrying non-Fedora software must not ship the Fedora
 		     branding packages; generic-release and generic-logos
