@@ -37,7 +37,28 @@
   <package name="xkeyboard-config"/>
   <package name="access-os-config-wm"/>
   <package name="access-os-config-wm-branding-access-os"/>
-  <package name="miracle-wm"/>
+  <!-- Hyprland switch (2026-12-26): the WM edition's compositor is
+       Hyprland 0.57.2, packaged by Boo15mario in
+       home:Boo15mario:AccessOS (sources in access-os-obs);
+       miracle-wm comes out. The session configuration (the
+       wm-hyprland tree) ships in access-os-config-wm, above.
+       xdg-desktop-portal-hyprland comes from the Tumbleweed base
+       repo (1.4.1), and base also supplies glaze — no glaze-v7
+       on this track. hypridle is not yet in the OBS project:
+       the image build gates on it landing there. foot is the
+       shipped Hyprland config's default terminal. -->
+  <package name="hyprland"/>
+  <package name="aquamarine"/>
+  <package name="hyprutils"/>
+  <package name="hyprlang"/>
+  <package name="hyprcursor"/>
+  <package name="hyprgraphics"/>
+  <package name="hyprwire"/>
+  <package name="hyprwayland-scanner"/>
+  <package name="hyprland-protocols"/>
+  <package name="xdg-desktop-portal-hyprland"/>
+  <package name="hypridle"/>
+  <package name="foot"/>
   <package name="wayshell"/>
   <package name="waynotify"/>
   <package name="wayosd"/>
