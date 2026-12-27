@@ -16,13 +16,22 @@
 			<signing key="https://download.copr.fedorainfracloud.org/results/szydell/system76/pubkey.gpg"/>
 		</source>
 	</repository>
-	<!-- WM test build (2026-12-23): same demotion as the main image.
-	     blindpilot 0.71.0-1 in this COPR auto-Provides bundled sonames
-	     that win bootstrap soname jobs at default priority and cost the
-	     transaction the real libselinux/libcap; priority=110 (below
-	     Fedora's 99) prevents that. See boo15mario-fedora's custom.xml
-	     comment for the full diagnosis. -->
-	<repository type="rpm-md" alias="copr-boo15mario-access-os" priority="110" imageinclude="true">
+	<!-- Priority history: demoted to 110 on 2026-12-23 because
+	     blindpilot 0.71.0-1 in this COPR auto-Provided bundled
+	     sonames that won bootstrap soname jobs at default priority
+	     and cost the transaction the real libselinux/libcap. That
+	     defect was fixed at the source on 2026-12-25 (blindpilot
+	     0.71.0-2: bundle-dir Provides/Requires filtered out,
+	     verified in the published repodata). Raised to 90 on
+	     2026-12-26 for the Hyprland edition: at 110 the solver picks
+	     Fedora 45's old Hyprland stack (hyprlang 0.6.4, hyprutils
+	     0.7.1, hyprgraphics 0.1.5) over this COPR's 0.57.2 chain,
+	     which makes the install transaction unresolvable
+	     (libhyprutils.so.6 vs .so.13). This edition's COPR is
+	     first-party: its packages (the anaconda fork, the Hyprland
+	     chain) are meant to win over Fedora's. The main image
+	     keeps its own demotion in boo15mario-fedora. -->
+	<repository type="rpm-md" alias="copr-boo15mario-access-os" priority="90" imageinclude="true">
 		<source path="https://download.copr.fedorainfracloud.org/results/boo15mario/access-os/fedora-$releasever-$basearch/">
 			<signing key="https://download.copr.fedorainfracloud.org/results/boo15mario/access-os/pubkey.gpg"/>
 		</source>
