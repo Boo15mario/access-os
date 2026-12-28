@@ -641,8 +641,10 @@ chmod 644 /.buildstamp
 # Access OS Build 9 (2026-12-12): Piper TTS as speech-dispatcher's
 # default module, so Orca speaks through Piper out of the box.
 # python3-piper-tts is Fedora 45's own package (/usr/bin/piper, on
-# Fedora's onnxruntime); the voice (en_US-ryan-high) is shipped by
-# the piper-voice-en-us COPR package under /usr/share/piper/voices/.
+# Fedora's onnxruntime); the voices are shipped under
+# /usr/share/piper/voices/ by the COPR packages
+# piper-voice-en-us-ljspeech-medium (default) and
+# piper-voice-en-us-john-medium (updated 2026-12-28).
 # The module config below is a speech-dispatcher 0.12.1 generic
 # module (sd_generic) config, grounded in the shipped generic
 # configs (mimic3-generic.conf for the shape, dtk-generic.conf for
@@ -707,11 +709,12 @@ GenericCmdDependency "piper"
 # version of this file did -- only produces parse errors. Omitting
 # them is the parse-clean equivalent.
 
-AddVoice	"en"	"MALE1"		"en_US-ryan-high"
+AddVoice	"en"	"FEMALE1"		"en_US-ljspeech-medium"
+AddVoice	"en"	"MALE1"		"en_US-john-medium"
 
 # DefaultVoice specifies which $VOICE string should be used if no
 # voice is specified otherwise.
-DefaultVoice	"en_US-ryan-high"
+DefaultVoice	"en_US-ljspeech-medium"
 EOF_PIPER_CONF
 chmod 644 /etc/speech-dispatcher/modules/piper.conf
 if ! grep -q '^AddModule "piper"' /etc/speech-dispatcher/speechd.conf; then

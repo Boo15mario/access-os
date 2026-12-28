@@ -192,16 +192,19 @@
 		<package name="openSUSE-repos-Tumbleweed"/>
 		<!-- Access OS's own OBS-built packages from the same
 		     obs-boo15mario-access-os repository as branding above,
-		     enabled as each one publishes. All seven own packages
-		     for this profile — access-os-branding (above),
-		     access-os-plymouth-theme, piper-voice-en-us, muse-cli,
-		     blindpilot, codex-cli and piper-tts — built and
-		     published 2026-12-22 and are enabled here.
+		     enabled as each one publishes. As of 2026-12-28, this
+		     profile includes access-os-branding (above),
+		     access-os-plymouth-theme, muse-cli, blindpilot, codex-cli
+		     and piper-tts. The image voice set is
+		     piper-voice-en-us-ljspeech-medium (default) and
+		     piper-voice-en-us-john-medium; the full set of 19
+		     license-clear voices publishes in OBS for users to install.
 		     (access-os-arcade-config also publishes, but it belongs
 		     to the future Arcade profile, not this file — see the
 		     header comment.) -->
 		<package name="access-os-plymouth-theme"/>
-		<package name="piper-voice-en-us"/>
+		<package name="piper-voice-en-us-ljspeech-medium"/>
+		<package name="piper-voice-en-us-john-medium"/>
 		<package name="muse-cli"/>
 		<package name="blindpilot"/>
 		<package name="codex-cli"/>

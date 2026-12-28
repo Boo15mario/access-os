@@ -12,7 +12,7 @@ set -euxo pipefail
 # Agama audit (see BUILD-NOTES.md). What IS ported, because it is
 # distro-agnostic: the dconf system defaults, the os-release
 # identity, the legal NOTICE, the Piper speech-dispatcher wiring
-# (guarded until the OBS packages exist), the System76 DMI detector
+# (guarded on the installed default voice), the System76 DMI detector
 # (guarded the same way), and the Plymouth theme selection (same).
 
 #======================================
@@ -112,16 +112,16 @@ fi
 # itself is done in teams/desktop.xml via the
 # *-branding-upstream swap and the ignore list.
 
-# Access OS Piper TTS (from the Fedora Build 9 wiring, 2026-12-12):
-# the speech-dispatcher module config is distro-agnostic — paths
-# and the sd_generic mechanism are identical on openSUSE — but the
-# packages are NOT in Tumbleweed (no piper-tts; the oss "piper"
-# package is the gaming-mouse tool, not the TTS). Until piper-tts
-# and piper-voice-en-us exist as OBS builds, this block is inert:
-# it activates only if the voice package's payload is present.
+# Access OS Piper TTS (updated 2026-12-28): the speech-dispatcher
+# module config is distro-agnostic — paths and the sd_generic
+# mechanism are identical on openSUSE. piper-tts and the image voices
+# come from OBS: piper-voice-en-us-ljspeech-medium (default) and
+# piper-voice-en-us-john-medium. The oss "piper" package is the
+# gaming-mouse tool, not the TTS. This block activates only if the
+# default voice model and speech-dispatcher config are present.
 # espeak-ng is untouched either way: its module stays registered
 # and remains speech-dispatcher's fallback.
-if [ -f /usr/share/piper/voices/en_US-ryan-high.onnx ] && [ -f /etc/speech-dispatcher/speechd.conf ]; then
+if [ -f /usr/share/piper/voices/en_US-ljspeech-medium.onnx ] && [ -f /etc/speech-dispatcher/speechd.conf ]; then
 mkdir -p /etc/speech-dispatcher/modules
 cat > /etc/speech-dispatcher/modules/piper.conf <<'EOF_PIPER_CONF'
 # piper.conf -- Piper TTS output module for Speech Dispatcher, based on
@@ -137,9 +137,10 @@ GenericExecuteSynth \
 
 GenericCmdDependency "piper"
 
-AddVoice	"en"	"MALE1"		"en_US-ryan-high"
+AddVoice	"en"	"FEMALE1"		"en_US-ljspeech-medium"
+AddVoice	"en"	"MALE1"		"en_US-john-medium"
 
-DefaultVoice	"en_US-ryan-high"
+DefaultVoice	"en_US-ljspeech-medium"
 EOF_PIPER_CONF
 chmod 644 /etc/speech-dispatcher/modules/piper.conf
 if ! grep -q '^AddModule "piper"' /etc/speech-dispatcher/speechd.conf; then

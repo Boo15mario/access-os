@@ -72,16 +72,18 @@
 		<package name="retroarch"/>
 		<package name="emulationstation-de"/>
 		<package name="access-os-arcade-config"/>
-		<!-- Access OS Piper TTS (Build 9, 2026-12-12): Piper is the
-		     default speech-dispatcher voice for Orca.
-		     python3-piper-tts is Fedora 45's own package (1.4.2,
-		     /usr/bin/piper, on Fedora's onnxruntime); the voice
-		     package piper-voice-en-us (en_US-ryan-high) comes from
-		     Boo15mario's COPR (boo15mario/access-os). config.sh wires
-		     speech-dispatcher's generic module to it and sets it
-		     as DefaultModule; espeak-ng stays as the fallback. -->
+		<!-- Access OS Piper TTS (2026-12-28): Piper is the default
+		     speech-dispatcher module for Orca. python3-piper-tts is
+		     Fedora 45's own package (1.4.2, /usr/bin/piper, on
+		     Fedora's onnxruntime). Boo15mario's COPR
+		     (boo15mario/access-os) provides 19 license-clear voices;
+		     images install only en_US-ljspeech-medium (default) and
+		     en_US-john-medium via the two voice packages below.
+		     config.sh wires speech-dispatcher's generic module to
+		     Piper as DefaultModule; espeak-ng stays as the fallback. -->
 		<package name="python3-piper-tts"/>
-		<package name="piper-voice-en-us"/>
+		<package name="piper-voice-en-us-ljspeech-medium"/>
+		<package name="piper-voice-en-us-john-medium"/>
 		<!-- Access OS muse-cli (2026-12-14): muse-cli 0.3.33 from
 		     Boo15mario's COPR (boo15mario/access-os) — the community
 		     terminal client for his Muse agent (plain line-by-line
