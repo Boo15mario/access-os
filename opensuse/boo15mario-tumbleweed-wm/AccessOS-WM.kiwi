@@ -37,6 +37,13 @@
   <package name="xkeyboard-config"/>
   <package name="access-os-config-wm"/>
   <package name="access-os-config-wm-branding-access-os"/>
+  <!-- Ocean sound theme (2026-12-28): KDE's Ocean theme
+       (openSUSE's ocean-sound-theme6 package), the WM
+       edition's GTK event-sound theme; access-os-config-wm
+       Release 10's migration 2026122801 selects it
+       (org.gnome.desktop.sound theme-name and the GTK
+       settings.ini files). -->
+  <package name="ocean-sound-theme6"/>
   <!-- Hyprland switch (2026-12-26): the WM edition's compositor is
        Hyprland 0.57.2, packaged by Boo15mario in
        home:Boo15mario:AccessOS (sources in access-os-obs);
