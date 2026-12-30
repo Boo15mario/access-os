@@ -40,6 +40,18 @@
 		     access-os lock. This closes the Stage A idle gap that
 		     MiracleWM/Mir could not serve. -->
 		<package name="hypridle"/>
+		<!-- hypr-access announcer plugin (2026-12-29): speaks
+		     window-focus and workspace changes through
+		     speech-dispatcher, from inside the compositor.
+		     Packaged by Boo15mario in COPR boo15mario/access-os
+		     (specs in access-copr), built against the COPR
+		     Hyprland 0.57.2 headers — the loader rejects a
+		     plugin built against anything else, and the image
+		     ships no toolchain for the hyprpm route. The package
+		     only installs the plugin; whether the session config
+		     loads it by default is a separate decision and is
+		     NOT changed here. -->
+		<package name="hypr-access-announcer"/>
 		<!-- The Hyprland desktop portal; replaces the upstream
 		     group's xdg-desktop-portal-wlr (deleted below).
 		     hyprtoolkit arrives as its dependency. -->
